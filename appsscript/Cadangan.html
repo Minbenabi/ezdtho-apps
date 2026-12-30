@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Cadangan penambahbaikan daripada guru · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadangan Guru · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 14px 40px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); } .btn.kecil { padding: 6px 10px; font-size: 12.5px; }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .muatnaik { display: block; border: 2px dashed #b6c3d6; border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; color: var(--biru3); font-weight: 600; background: #f8fafc; margin-top: 8px; font-size: 13px; }
+  .muatnaik input { display: none; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], textarea, select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; } .grid2 > * { min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font: 600 12.5px 'Poppins'; cursor: pointer; color: #334155; }
+  .chip.on { background: var(--biru); color: #fff; border-color: var(--biru); }
+  .fail { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .fail span { background: #eef2ff; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  .cd { padding: 12px 0; border-bottom: 1px solid var(--line); } .cd:last-child { border: 0; }
+  .cd .h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .cd .h b { color: var(--ink); font-size: 13px; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #eef1fb; color: #142f63; }
+  .st { margin-left: auto; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .st.Baharu { background: #eef2ff; color: #3730a3; } .st.Dipertimbang { background: #fef3c7; color: #92400e; } .st.Dibina { background: #dbeafe; color: #1e40af; } .st.Siap { background: #dcfce7; color: #166534; } .st.Ditolak { background: #f1f5f9; color: #64748b; }
+  .cd p { margin: 6px 0; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; }
+  .cd .f a { font-size: 12px; color: var(--biru3); margin-right: 10px; }
+  .cd .a { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .setuju { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font: 600 12.5px 'Poppins'; cursor: pointer; color: #334155; }
+  .setuju.on { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; cursor: default; }
+  .kosong { text-align: center; color: var(--muted); padding: 16px 0; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; } .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>Cadangan Guru</b></div>
+<main>
+  <div class="kad">
+    <div class="tj">💡 Kongsi cadangan anda</div>
+    <div class="sub">Idea aplikasi baharu, penambahbaikan atau masalah yang dihadapi. Lampirkan contoh (dokumen, gambar, templat) jika ada.</div>
+    <label>Jenis</label>
+    <div class="chips" id="jenis"><button class="chip on">Idea baharu</button><button class="chip">Penambahbaikan</button><button class="chip">Masalah / ralat</button></div>
+    <div class="grid2">
+      <div><label>Aplikasi berkaitan</label><select id="aplikasi"><option>Umum / aplikasi baharu</option><option>Jadual Saya</option><option>RPH Mingguan</option><option>Ulasan Murid</option><option>Post-Mortem</option><option>Tempahan Bilik</option><option>Pakej Program</option><option>Surat Rasmi</option><option>Sijil Pukal</option><option>Dokumentasi</option><option>Destho OPR</option><option>Minit Mesyuarat</option><option>Dokumen Lawatan</option><option>Jadual Guru</option><option>Jadual Relief</option><option>Sijil Berhenti</option></select></div>
+      <div><label>Nama (pilihan)</label><input type="text" id="nama" placeholder="Tanpa nama"></div>
+    </div>
+    <label>Cadangan</label>
+    <textarea id="teks" placeholder="cth: Boleh tambah fungsi jana laporan kokurikulum mingguan ikut format ini…"></textarea>
+    <label class="muatnaik">📎 Fail contoh (pilihan · maks 5 fail, 10 MB setiap satu)<input type="file" id="fail" multiple></label>
+    <div class="fail" id="senaraiFail"></div>
+    <div class="butang"><button class="btn utama" style="flex:1" onclick="hantar()">Hantar cadangan</button></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj">Cadangan guru<span class="k" id="jum"></span></div>
+    <div class="chips" id="tapis" style="margin-bottom:4px"><button class="chip on" data-t="baru">Terbaru</button><button class="chip" data-t="popular">Paling disokong</button></div>
+    <div id="senarai"><div class="kosong">Memuatkan…</div></div>
+  </div>
+  <div class="foot">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a> · <a href="#" onclick="admin();return false" style="font-weight:500">Admin</a></div>
+</main>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+<?!= include('Bersama') ?>
+<script>
+$('lnkUtama').href = pautan('');
+$('nama').value = NAMA_GURU || '';
+var DATA = [], FAIL = [], JENIS = 'Idea baharu', TAPIS = 'baru', SOKONG = bacaLS('cadangan_sokong') || {}, PIN = '';
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function ada() { return window.google && google.script && google.script.run; }
+function panggil(fn) { var a = [].slice.call(arguments, 1); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { no(new Error(e && e.message || e)); }); r[fn].apply(r, a); }); }
+$('jenis').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; JENIS = b.textContent; [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); });
+$('tapis').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; TAPIS = b.getAttribute('data-t'); [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); lukis(); });
+$('fail').addEventListener('change', function (e) {
+  [].slice.call(e.target.files).forEach(function (f) { if (FAIL.length >= 5) return; if (f.size > 10 * 1024 * 1024) { toast(f.name + ' melebihi 10 MB.'); return; } FAIL.push(f); }); e.target.value = '';
+  $('senaraiFail').innerHTML = FAIL.map(function (f, i) { return '<span>' + esc2(f.name) + ' <a href="#" onclick="FAIL.splice(' + i + ',1);this.parentNode.remove();return false">✕</a></span>'; }).join('');
+});
+function b64(f) { return f.arrayBuffer().then(function (b) { var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return { nama: f.name, jenis: f.type || 'application/octet-stream', b64: btoa(s) }; }); }
+function hantar() {
+  var teks = $('teks').value.trim(); if (!teks) { toast('Tulis cadangan dahulu.'); $('teks').focus(); return; }
+  if (!ada()) { toast('Hanya berfungsi dalam aplikasi EZDTHO.'); return; }
+  overlay(true, FAIL.length ? 'Memuat naik ' + FAIL.length + ' fail…' : 'Menghantar…');
+  Promise.all(FAIL.map(b64)).then(function (fail) { return panggil('cadanganHantar', { nama: $('nama').value.trim(), aplikasi: $('aplikasi').value, jenis: JENIS, teks: teks, fail: fail }); })
+    .then(function (r) { overlay(false); DATA.unshift(r); $('teks').value = ''; FAIL = []; $('senaraiFail').innerHTML = ''; lukis(); toast('✅ Terima kasih! Cadangan anda telah dihantar.', 5000); })
+    .catch(function (e) { overlay(false); toast('Gagal: ' + e.message, 7000); });
+}
+function lukis() {
+  var d = DATA.slice(); if (TAPIS === 'popular') d.sort(function (a, b) { return b.setuju - a.setuju || b.masa - a.masa; });
+  $('jum').textContent = DATA.length ? DATA.length + ' cadangan' : '';
+  $('senarai').innerHTML = d.length ? d.map(function (c) { var t = new Date(c.masa), sudah = SOKONG[c.id];
+    return '<div class="cd"><div class="h"><b>' + esc2(c.nama) + '</b><span>' + t.getDate() + ' ' + BULAN[t.getMonth()].slice(0, 3) + '</span><span class="tag">' + esc2(c.aplikasi) + '</span><span class="tag">' + esc2(c.jenis) + '</span><span class="st ' + esc2(c.status) + '"' + (PIN ? ' data-st="' + c.id + '" style="cursor:pointer"' : '') + '>' + esc2(c.status) + '</span></div>' +
+      '<p>' + esc2(c.teks) + '</p>' + (c.fail && c.fail.length ? '<div class="f">' + c.fail.map(function (f) { return '<a href="' + esc2(f.url) + '" target="_blank" rel="noopener">📎 ' + esc2(f.nama) + '</a>'; }).join('') + '</div>' : '') +
+      '<div class="a"><button class="setuju' + (sudah ? ' on' : '') + '" data-s="' + c.id + '">👍 ' + (sudah ? 'Disokong' : 'Setuju') + ' · ' + c.setuju + '</button></div></div>'; }).join('') : '<div class="kosong">Belum ada cadangan – jadilah yang pertama!</div>';
+}
+$('senarai').addEventListener('click', function (e) {
+  var s = e.target.getAttribute('data-s'), st = e.target.getAttribute('data-st');
+  if (s && !SOKONG[s]) { SOKONG[s] = 1; simpanLS('cadangan_sokong', SOKONG); var c = DATA.filter(function (x) { return x.id === s; })[0]; c.setuju++; lukis();
+    panggil('cadanganSetuju', s).then(function (n) { c.setuju = n; lukis(); }).catch(function () {}); }
+  if (st) { var pil = prompt('Status baharu: Baharu / Dipertimbang / Dibina / Siap / Ditolak', 'Dibina'); if (!pil) return;
+    panggil('cadanganStatus', st, pil, PIN).then(function (r) { DATA.forEach(function (x) { if (x.id === r.id) x.status = r.status; }); lukis(); toast('Status dikemas kini.'); }).catch(function (er) { toast(er.message, 6000); }); }
+});
+function admin() { var p = prompt('PIN admin:'); if (!p) return; PIN = p; lukis(); toast('Mod admin: tekan label status untuk menukar.'); }
+if (ada()) panggil('cadanganSenarai').then(function (d) { DATA = d || []; lukis(); }).catch(function (e) { $('senarai').innerHTML = '<div class="kosong">Tidak dapat memuat (' + esc2(e.message) + ')</div>'; });
+else { DATA = []; lukis(); }
+</script>
+</body>
+</html>

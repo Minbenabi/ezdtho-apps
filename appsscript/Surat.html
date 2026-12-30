@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Surat Rasmi (menu surat + penyunting surat am berkepala surat sekolah) · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surat Rasmi · EZDTHO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<?!= include('Gaya') ?>
+<style>
+  .surat { font-family: 'Arimo', Arial, sans-serif; }
+  .surat .isi { top: 34px; bottom: 62px; }
+  .surat .in { font-size: 14.5px; line-height: 1.42; }
+  .surat p { margin: 0 0 .75em; }
+  .surat .ruj { margin: .8em 0 .6em auto; border-collapse: collapse; }
+  .surat .ruj td { padding: 0 0 0 6px; vertical-align: top; }
+  .surat .tajuk { font-weight: 700; text-transform: uppercase; margin-top: .3em; }
+  .surat .np { display: flex; gap: 6px; margin: 0 0 .75em; text-align: justify; }
+  .surat .np > span { flex: 0 0 26px; }
+  .surat .np > div { flex: 1; }
+  .surat .butir { border-collapse: collapse; margin: 0 0 .8em 32px; }
+  .surat .butir td { padding: 1px 0; vertical-align: top; }
+  .surat .butir td:first-child { width: 122px; }
+  .surat .butir td.t { width: 12px; }
+  .surat .b { font-weight: 700; }
+  .surat .ttd { height: 3.6em; }
+  .jenis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+  .jenis button { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 12px 10px; text-align: left; cursor: pointer; font: 600 13px 'Poppins'; color: #0e1730; display: flex; gap: 8px; align-items: center; min-height: 58px; }
+  .jenis button i { font-style: normal; font-size: 20px; }
+  .jenis button.on { border-color: #0a1f44; box-shadow: 0 0 0 3px rgba(51,71,196,.15); background: #f6f8ff; }
+  .jenis button small { display: block; font-weight: 500; font-size: 11px; color: var(--muted); }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body class="v-borang">
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+
+<div class="topbar">
+  <a class="back" id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a>
+  <div><div class="logo">Surat Rasmi</div><div class="sub">EZDTHO · SMK Desa Tun Hussein Onn</div></div>
+</div>
+
+<div class="layout">
+  <div class="form">
+    <section class="card">
+      <div class="sec-t">Jenis surat</div>
+      <div class="jenis" id="jenis"></div>
+    </section>
+
+    <section class="card" id="kadAI" style="display:none;border-color:#ddd6fe;background:#faf8ff">
+      <div class="sec-t">✨ Tulis dengan AI</div>
+      <div class="hint">Tulis ringkas apa yang perlu, atau muat naik fail – AI tulis surat lengkap.</div>
+      <textarea id="notaAI" rows="3" style="margin-top:8px" placeholder="Nota ringkas…"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <label class="btn soft" style="display:inline-flex">📎 Fail (pilihan)<input type="file" id="failAI" accept=".pdf,.docx,image/*" style="display:none"></label>
+        <button class="btn primary" onclick="tulisAI()">✨ Tulis surat</button>
+      </div>
+      <div class="readout" id="failAIOut"></div>
+    </section>
+
+    <section class="card">
+      <div class="sec-t">Surat</div>
+      <div class="row">
+        <div><label>Ruj. Kami</label><input type="text" data-k="ruj" placeholder="SMKDTHO.600-3/6/7 (23)"></div>
+        <div><label>Tarikh surat</label><input type="date" data-k="tarikhSurat"></div>
+      </div>
+      <label>Penerima (alamat – satu baris satu baris)</label>
+      <textarea data-k="penerima" rows="4"></textarea>
+      <label>Panggilan</label>
+      <input type="text" data-k="salam" placeholder="Tuan/Puan,">
+      <label>Tajuk surat</label>
+      <input type="text" data-k="tajuk">
+    </section>
+
+    <section class="card">
+      <div class="sec-t">Kandungan</div>
+      <label>Perenggan (pisahkan dengan baris kosong – dinomborkan 2, 3, …)</label>
+      <textarea data-k="perenggan" rows="9"></textarea>
+      <label>Butiran (pilihan · satu baris: Label | Nilai) – dipapar selepas perenggan 2</label>
+      <textarea data-k="butiran" rows="4" placeholder="Tarikh | 12 Disember 2026 (Sabtu)&#10;Masa | 8.00 pagi&#10;Tempat | Dewan Sekolah"></textarea>
+    </section>
+
+    <section class="card">
+      <div class="sec-t">Penerima ramai <span class="muted">(pilihan)</span></div>
+      <textarea data-k="senarai" rows="4" placeholder="AHMAD BIN ALI | 4 Amanah&#10;SITI AISYAH BINTI OMAR | 5 Bakti"></textarea>
+      <div class="hint">Satu baris satu penerima: <b>Nama | Kelas/Jawatan</b>. Tulis <b>{NAMA}</b> dan <b>{KELAS}</b> dalam penerima/perenggan/butiran – setiap orang dapat surat sendiri.</div>
+      <div class="readout" id="senaraiOut"></div>
+    </section>
+
+    <section class="card">
+      <details class="lagi" style="margin:0;border:0;padding:0">
+        <summary>Penandatangan &amp; s.k.</summary>
+        <label>Nama penandatangan</label><input type="text" data-k="ttdNama">
+        <label>Jawatan</label><input type="text" data-k="ttdJawatan">
+        <label class="chk"><input type="checkbox" data-k="bp"> Tandatangan bagi pihak (b.p.) Pengetua</label>
+        <label>s.k. (satu baris satu)</label><textarea data-k="sk" rows="2" placeholder="Fail Panitia"></textarea>
+      </details>
+    </section>
+
+    <div class="foot">
+      <button class="lnk" style="color:var(--muted);font-weight:500" onclick="kosongkan()">Kosongkan surat</button>
+      <div style="margin-top:8px">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener" style="font-weight:600;color:#5b5b66;text-decoration:none">SistemGuru.My</a></div>
+    </div>
+  </div>
+
+  <div class="preview-wrap">
+    <div class="preview-bar">
+      <span class="title">Pratonton</span>
+      <button class="btn primary" onclick="muatTurun()">⬇ PDF</button>
+      <button class="btn ghost" onclick="muatTurunWord()">⬇ Word</button>
+      <button class="btn ghost" onclick="cetak(sediakanSemua)">🖨 Cetak</button>
+      <div class="info" id="info"></div>
+    </div>
+    <div id="stage"><div id="scaler"><div id="pages"></div></div></div>
+  </div>
+</div>
+
+<nav class="navbar">
+  <button id="navBorang" class="on" onclick="lihat('borang')"><span class="ic">✏️</span>Borang</button>
+  <button id="navPratonton" onclick="lihat('pratonton')"><span class="ic">👁</span>Pratonton</button>
+  <button onclick="lihat('pratonton');muatTurun()"><span class="ic">⬇</span>PDF</button>
+  <button onclick="muatTurunWord()"><span class="ic">📝</span>Word</button>
+</nav>
+
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Menjana...</div></div></div>
+<div class="toast" id="toast"></div>
+
+<?!= include('Bersama') ?>
+<?!= include('Word') ?>
+<script>
+pasangPautanUtama();
+var JENIS = [
+  { id: 'kebenaran', ik: '✉️', nama: 'Kebenaran Ibu Bapa', sub: 'Surat + Lampiran B', pautan: 'kebenaran' },
+  { id: 'jemputan', ik: '🎉', nama: 'Jemputan', sub: 'Majlis / program',
+    penerima: 'Yang Berbahagia\n…………………………\n…………………………', salam: 'Tuan/Puan,', tajuk: 'JEMPUTAN MENGHADIRI …',
+    perenggan: 'Sukacita dimaklumkan bahawa pihak sekolah akan menganjurkan … seperti butiran berikut:\n\nSehubungan itu, pihak sekolah dengan segala hormatnya menjemput tuan/puan untuk hadir ke majlis tersebut. Kehadiran tuan/puan amatlah dihargai dan diharapkan dapat memeriahkan lagi majlis.\n\nSebarang pertanyaan, sila hubungi … di talian ….',
+    butiran: 'Tarikh | \nMasa | \nTempat | ' },
+  { id: 'terima', ik: '🙏', nama: 'Terima Kasih', sub: 'Penghargaan',
+    penerima: 'Yang Berbahagia\n…………………………\n…………………………', salam: 'Tuan/Puan,', tajuk: 'PENGHARGAAN DAN UCAPAN TERIMA KASIH',
+    perenggan: 'Pihak sekolah ingin merakamkan setinggi-tinggi penghargaan dan ucapan terima kasih atas sumbangan dan kerjasama tuan/puan dalam menjayakan … yang telah diadakan pada ….\n\nSumbangan tuan/puan amat bermakna kepada warga SMK Desa Tun Hussein Onn dan telah membantu program tersebut berjalan dengan lancar dan jayanya.\n\nSemoga kerjasama yang baik ini dapat diteruskan pada masa hadapan.', butiran: '' },
+  { id: 'panggilan', ik: '👪', nama: 'Panggilan Ibu Bapa', sub: 'Perjumpaan di sekolah',
+    penerima: 'Ibu Bapa / Penjaga\n{NAMA}\n{KELAS}', salam: 'Tuan/Puan,', tajuk: 'PANGGILAN PERJUMPAAN IBU BAPA / PENJAGA',
+    perenggan: 'Pihak sekolah ingin memohon kehadiran tuan/puan ke sekolah bagi membincangkan perkara berkaitan anak/anak jagaan tuan/puan, {NAMA} ({KELAS}), seperti butiran berikut:\n\nKehadiran dan kerjasama tuan/puan amatlah diharapkan demi kebaikan dan kecemerlangan anak tuan/puan. Sekiranya tuan/puan tidak dapat hadir pada tarikh tersebut, sila hubungi pihak sekolah untuk menetapkan tarikh lain.',
+    butiran: 'Tarikh | \nMasa | \nTempat | Bilik Mesyuarat Utama\nBerjumpa | ' },
+  { id: 'makluman', ik: '📣', nama: 'Makluman', sub: 'Kepada ibu bapa',
+    penerima: 'Ibu Bapa / Penjaga Murid\nSMK Desa Tun Hussein Onn', salam: 'Tuan/Puan,', tajuk: 'MAKLUMAN …',
+    perenggan: 'Dengan segala hormatnya dimaklumkan bahawa … seperti butiran berikut:\n\nKerjasama tuan/puan dalam perkara ini amatlah dihargai.', butiran: 'Tarikh | \nPerkara | ' },
+  { id: 'am', ik: '📄', nama: 'Surat Am', sub: 'Bebas', penerima: '', salam: 'Tuan/Puan,', tajuk: '', perenggan: '', butiran: '' }
+];
+var LALAI = { jenis: 'jemputan', ruj: 'SMKDTHO.600-3/6/7 ( )', tarikhSurat: '', penerima: '', salam: 'Tuan/Puan,', tajuk: '', perenggan: '', butiran: '', senarai: '',
+  ttdNama: ASET.sah_nama_penuh || SEKOLAH.pengetua, ttdJawatan: 'Pengetua', bp: false, sk: '' };
+var STORE = 'ezdtho_surat_v1';
+var D = Object.assign({}, LALAI, bacaLS(STORE) || {});
+D.tarikhSurat = isoHariIni();
+if (!D.perenggan && !D.tajuk) pakaiJenis(D.jenis, true);
+
+function lukisJenis() {
+  $('jenis').innerHTML = JENIS.map(function (j) { return '<button type="button" data-j="' + j.id + '" class="' + (D.jenis === j.id ? 'on' : '') + '"><i>' + j.ik + '</i><span>' + j.nama + '<small>' + j.sub + '</small></span></button>'; }).join('');
+}
+$('jenis').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return; var j = JENIS.filter(function (x) { return x.id === b.getAttribute('data-j'); })[0];
+  if (j.pautan) { location.href = pautan(j.pautan); return; }
+  if (j.id === D.jenis) return;
+  if ((D.perenggan || D.tajuk) && !confirm('Tukar ke "' + j.nama + '"? Kandungan semasa diganti dengan contoh baharu.')) return;
+  pakaiJenis(j.id); ikatBorang(D, render); lukisJenis(); renderNow(); simpanLS(STORE, D);
+});
+function pakaiJenis(id, senyap) { var j = JENIS.filter(function (x) { return x.id === id; })[0]; D.jenis = id; ['penerima', 'salam', 'tajuk', 'perenggan', 'butiran'].forEach(function (k) { D[k] = j[k] || ''; }); }
+
+/* ---------- penerima ramai ---------- */
+function senarai() {
+  return String(D.senarai || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+    var p = l.split(/\t|\|/).map(function (x) { return x.trim(); }); return { nama: p[0], kelas: p[1] || '' };
+  });
+}
+function ganti(t, m) { t = String(t || ''); return m ? t.replace(/\{NAMA\}/g, m.nama).replace(/\{KELAS\}/g, m.kelas) : t; }
+function perenggan(m) { return ganti(D.perenggan, m).split(/\n\s*\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+function butiran(m) { return ganti(D.butiran, m).split('\n').map(function (l) { var p = l.split('|'); return [p[0].trim(), (p.slice(1).join('|') || '').trim()]; }).filter(function (b) { return b[0]; }); }
+
+/* ---------- halaman HTML ---------- */
+function halaman(m) {
+  var pr = perenggan(m), bt = butiran(m), x = '';
+  pr.forEach(function (p, i) {
+    x += '<div class="np"><span>' + (i + 2) + '.</span><div>' + escBr(p) + '</div></div>';
+    if (i === 0 && bt.length) x += '<table class="butir">' + bt.map(function (b) { return '<tr><td>' + esc(b[0]) + '</td><td class="t">:</td><td class="b">' + escBr(b[1] || '…………………') + '</td></tr>'; }).join('') + '</table>';
+  });
+  var sk = String(D.sk || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+  return '<div class="a4 surat"><div class="isi"><div class="in">' + kepalaSurat() +
+    '<table class="ruj"><tr><td>Ruj. Kami</td><td>: ' + esc(D.ruj) + '</td></tr><tr><td>Tarikh</td><td>: ' + esc(tPanjang(bacaTarikh(D.tarikhSurat))) + '</td></tr></table>' +
+    (D.penerima ? '<p>' + escBr(ganti(D.penerima, m)) + '</p>' : '') + '<p>' + esc(D.salam || 'Tuan/Puan,') + '</p>' +
+    '<p class="tajuk">' + esc(ganti(D.tajuk, m) || '…') + '</p><p>Dengan segala hormatnya perkara di atas adalah dirujuk.</p>' + x +
+    '<p>Sekian, terima kasih.</p><p class="b" style="margin-bottom:.2em">‘MALAYSIA MADANI’</p><p class="b">‘BERKHIDMAT UNTUK NEGARA’</p>' +
+    '<p>Saya yang menjalankan amanah,</p><div class="ttd"></div>' +
+    '<p><b>(' + esc(String(D.ttdNama || '').toUpperCase()) + ')</b><br>' + esc(D.ttdJawatan) + (D.bp ? '<br>b.p. Pengetua' : '') + '<br>' + esc(SEKOLAH.pendek) + '<br>' + esc(SEKOLAH.bandar) + '</p>' +
+    (sk.length ? '<p class="kecil" style="font-size:.85em">s.k.<br>' + sk.map(esc).join('<br>') + '</p>' : '') +
+    '</div></div>' + kakiSurat() + '</div>';
+}
+
+/* ---------- Word ---------- */
+function npW(no, runs, o) { return WX.p(WX.r(no) + WX.tab() + runs, Object.assign({ ind: { l: 567, h: 567 }, tabs: [567], jc: 'both' }, o || {})); }
+function butirW(baris) {
+  return WX.tbl(baris.map(function (b) { return [{ c: WX.p(WX.r(b[0]), { after: 40 }) }, { c: WX.p(WX.r(':'), { after: 40 }) }, { c: WX.p(WX.r(b[1] || '…………………', { b: true }), { after: 40 }) }]; }),
+    [2000, 230, 9552 - 567 - 2230], { ind: 567 }) + WX.p('', { after: 80 });
+}
+function suratW(m) {
+  var x = '', pr = perenggan(m), bt = butiran(m), sk = String(D.sk || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+  x += WX.p(WX.r('Ruj. Kami') + WX.tab() + WX.r(': ' + D.ruj), { ind: { l: 5500 }, tabs: [6700], after: 0, before: 120 });
+  x += WX.p(WX.r('Tarikh') + WX.tab() + WX.r(': ' + tPanjang(bacaTarikh(D.tarikhSurat))), { ind: { l: 5500 }, tabs: [6700], after: 240 });
+  if (D.penerima) x += WX.p(WX.r(ganti(D.penerima, m)), { after: 140 });
+  x += WX.p(WX.r(D.salam || 'Tuan/Puan,'), { after: 140 });
+  x += WX.p(WX.r(String(ganti(D.tajuk, m)).toUpperCase(), { b: true }), { after: 140 });
+  x += WX.p(WX.r('Dengan segala hormatnya perkara di atas adalah dirujuk.'), { after: 140 });
+  pr.forEach(function (p, i) { x += npW((i + 2) + '.', WX.r(p)); if (i === 0 && bt.length) x += butirW(bt); });
+  x += WX.p(WX.r('Sekian, terima kasih.'), { after: 140 });
+  x += WX.p(WX.r('‘MALAYSIA MADANI’', { b: true }), { after: 40 }) + WX.p(WX.r('‘BERKHIDMAT UNTUK NEGARA’', { b: true }), { after: 140 });
+  x += WX.p(WX.r('Saya yang menjalankan amanah,'), { after: 0 }) + WX.kosong(2);
+  x += WX.p(WX.r('(' + String(D.ttdNama || '').toUpperCase() + ')', { b: true }) + WX.r('\n' + D.ttdJawatan + (D.bp ? '\nb.p. Pengetua' : '') + '\n' + SEKOLAH.pendek + '\n' + SEKOLAH.bandar), { after: 140 });
+  if (sk.length) x += WX.p(WX.r('s.k.\n' + sk.join('\n'), { sz: 9 }), { after: 0 });
+  return x;
+}
+function namaFail() { return 'Surat - ' + namaFailSelamat(D.tajuk || 'Rasmi'); }
+function muatTurunWord() {
+  if (!D.tajuk.trim()) { toast('Isi tajuk surat dahulu.'); return; }
+  var s = senarai(), list = s.length ? s : [null];
+  buatDocx(list.map(function (m) { return { xml: suratW(m), kepala: true, kaki: true }; }), namaFail() + '.docx');
+}
+
+/* ---------- render ---------- */
+var _rt, _st;
+function render() { clearTimeout(_rt); _rt = setTimeout(renderNow, 120); clearTimeout(_st); _st = setTimeout(function () { simpanLS(STORE, D); }, 500); }
+function binaHalaman(semua) {
+  var s = senarai(), list = s.length ? (semua ? s : s.slice(0, 1)) : [null];
+  $('pages').innerHTML = list.map(halaman).join('');
+  document.querySelectorAll('#pages .a4 .isi').forEach(function (box) { muatkan(box, box.firstChild, 14.5, 10.5); });
+  return s.length;
+}
+function renderNow() {
+  var n = binaHalaman(false);
+  $('senaraiOut').textContent = n ? '✓ ' + n + ' penerima · PDF ' + n + ' halaman' : '';
+  $('info').textContent = n > 1 ? 'Pratonton penerima pertama. PDF/Cetak mengandungi semua ' + n + '.' : '';
+  skala();
+}
+function sediakanSemua() { binaHalaman(true); }
+function muatTurun() { if (!D.tajuk.trim()) { toast('Isi tajuk surat dahulu.'); return; } eksportPDF(namaFail() + '.pdf', sediakanSemua); }
+function kosongkan() { if (!confirm('Kosongkan surat?')) return; var keep = { ruj: D.ruj, ttdNama: D.ttdNama, ttdJawatan: D.ttdJawatan, bp: D.bp }; Object.assign(D, LALAI, keep, { tarikhSurat: isoHariIni() }); pakaiJenis(D.jenis); ikatBorang(D, render); lukisJenis(); renderNow(); }
+
+/* ---------- AI ---------- */
+var FAIL_AI = null;
+function adaPelayan() { return window.google && google.script && google.script.run; }
+if (adaPelayan()) google.script.run.withSuccessHandler(function (r) { if (r && r.ada) $('kadAI').style.display = ''; }).lawatanAIStatus();
+$('failAI').addEventListener('change', function (e) {
+  var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  var rd = new FileReader(); rd.onload = function () {
+    if (/\.docx$/i.test(f.name)) JSZip.loadAsync(rd.result).then(function (z) { return z.file('word/document.xml').async('string'); }).then(function (x) { FAIL_AI = { nama: f.name, teks: x.replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '') }; $('failAIOut').textContent = '✓ ' + f.name; });
+    else { var u = new Uint8Array(rd.result), s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); FAIL_AI = { nama: f.name, b64: btoa(s), jenis: f.type || 'application/pdf' }; $('failAIOut').textContent = '✓ ' + f.name; }
+  }; rd.readAsArrayBuffer(f);
+}, false);
+function tulisAI() {
+  var nota = $('notaAI').value.trim(); if (!nota && !FAIL_AI) { toast('Tulis nota ringkas atau pilih fail.'); return; }
+  var j = JENIS.filter(function (x) { return x.id === D.jenis; })[0];
+  overlay(true, '✨ AI menulis surat…');
+  google.script.run.withSuccessHandler(function (r) {
+    overlay(false);
+    if (r.tajuk) D.tajuk = r.tajuk; if (r.penerima) D.penerima = r.penerima; if (r.salam) D.salam = r.salam;
+    if (r.perenggan && r.perenggan.length) D.perenggan = r.perenggan.join('\n\n');
+    D.butiran = (r.butiran || []).map(function (b) { return b.label + ' | ' + b.nilai; }).join('\n');
+    if (r.sk && r.sk.length) D.sk = r.sk.join('\n');
+    ikatBorang(D, render); renderNow(); simpanLS(STORE, D); toast('✨ Surat ditulis oleh AI – semak sebelum cetak.', 5000);
+  }).withFailureHandler(function (e) { overlay(false); toast('AI gagal: ' + (e && e.message || e), 6000); })
+    .lawatanAI('surat', { jenis: j.nama, nota: nota, fail: FAIL_AI ? [FAIL_AI] : [], contoh: { tajuk: j.tajuk, perenggan: j.perenggan } });
+}
+
+lukisJenis(); ikatBorang(D, render); renderNow();
+</script>
+</body>
+</html>

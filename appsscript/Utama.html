@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Aplikasi Memudahkan Guru · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EZDTHO</title>
+<?!= include('Gaya') ?>
+<style>
+  body { min-height: 100vh; }
+  .utama { max-width: 680px; margin: 0 auto; padding: 0 0 28px; }
+  /* ---------- hero ---------- */
+  .hero { position: relative; overflow: hidden; background: var(--pr-grad); color: #fff; padding: calc(22px + env(safe-area-inset-top)) 20px 74px; border-radius: 0 0 30px 30px; box-shadow: 0 24px 50px -24px rgba(10,31,68,.8); }
+  .hero::before { content: ''; position: absolute; width: 340px; height: 340px; right: -120px; top: -150px; border-radius: 50%; background: radial-gradient(circle, rgba(243,220,155,.28), transparent 65%); }
+  .hero::after { content: ''; position: absolute; width: 260px; height: 260px; left: -110px; bottom: -150px; border-radius: 50%; background: radial-gradient(circle, rgba(99,130,255,.35), transparent 65%); }
+  .hero .baris { position: relative; display: flex; align-items: center; gap: 12px; }
+  .hero .lencana { width: 50px; height: 50px; border-radius: 15px; background: rgba(255,255,255,.95); display: grid; place-items: center; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5), inset 0 0 0 2px rgba(201,162,75,.6); flex-shrink: 0; }
+  .hero .lencana img { width: 34px; height: 42px; object-fit: contain; }
+  .hero .jenama { font-weight: 800; font-size: 21px; letter-spacing: 2.5px; line-height: 1; }
+  .hero .jenama i { font-style: normal; color: var(--pr-gold2); }
+  .hero .sek { font-size: 11.5px; opacity: .72; margin-top: 5px; letter-spacing: .3px; }
+  .hero .salam { position: relative; margin-top: 26px; }
+  .hero .salam small { display: block; font-size: 12.5px; color: var(--pr-gold2); font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; }
+  .hero .salam h1 { margin: 6px 0 0; font-size: 27px; font-weight: 700; letter-spacing: -.6px; line-height: 1.2; }
+  .hero .salam p { margin: 6px 0 0; font-size: 13.5px; opacity: .75; }
+  /* ---------- kad seterusnya ---------- */
+  .isi { padding: 0 16px; margin-top: -52px; position: relative; z-index: 2; }
+  .utama.rapat .hero { padding-bottom: 30px; } .utama.rapat .isi { margin-top: 6px; }
+  .kini { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 22px; padding: 16px; box-shadow: var(--pr-bayang2); text-decoration: none; color: var(--pr-ink); border: 1px solid rgba(14,23,48,.05); }
+  .kini:active { transform: scale(.985); }
+  .kini .jam { flex-shrink: 0; width: 62px; height: 62px; border-radius: 18px; background: linear-gradient(135deg, #fff7e0, #f6e3ad); color: #7a5a12; display: grid; place-items: center; text-align: center; font-weight: 800; font-size: 15px; line-height: 1.1; box-shadow: inset 0 0 0 1px rgba(201,162,75,.4); }
+  .kini .jam small { display: block; font-size: 10px; font-weight: 600; opacity: .8; }
+  .kini .tx { flex: 1; min-width: 0; }
+  .kini .lbl { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--pr-indigo); }
+  .kini .lbl.sek { color: #059669; } .kini .lbl.rel { color: #b45309; }
+  .kini b { display: block; font-size: 16px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kini span { display: block; font-size: 12.5px; color: var(--pr-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kini .anak { color: #b6bccb; font-size: 22px; }
+  /* ---------- hari jadi ---------- */
+  .hj { margin-top: 12px; border-radius: 22px; padding: 16px; color: #3b2a00; background: linear-gradient(135deg, #fff7e0 0%, #fde7c2 45%, #fbcfe8 100%); box-shadow: 0 14px 34px -18px rgba(190,24,93,.45); border: 1px solid rgba(201,162,75,.4); position: relative; overflow: hidden; }
+  .hj::after { content: '🎉'; position: absolute; right: -6px; top: -10px; font-size: 64px; opacity: .18; transform: rotate(18deg); }
+  .hj .t { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #9d174d; }
+  .hj b { display: block; font-size: 16px; margin-top: 4px; line-height: 1.35; }
+  .hj .e { font-size: 12px; color: #6b4b12; margin-top: 6px; }
+  .hj a { display: inline-flex; margin-top: 10px; background: #fff; color: #9d174d; border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 12.5px; text-decoration: none; box-shadow: 0 4px 12px -6px rgba(157,23,77,.5); }
+  #konfeti { position: fixed; inset: 0; pointer-events: none; z-index: 120; }
+  /* ---------- kerap digunakan ---------- */
+  .kerap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .kerap a { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; background: #fff; border-radius: 20px; padding: 14px 6px 12px; text-decoration: none; color: var(--pr-ink);
+    border: 1px solid rgba(201,162,75,.35); box-shadow: var(--pr-bayang); transition: transform .15s; animation: prMasuk .45s cubic-bezier(.2,.8,.2,1) both; }
+  .kerap a:active { transform: scale(.95); }
+  .kerap .ik { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; box-shadow: 0 10px 20px -10px var(--c, rgba(0,0,0,.5)), inset 0 1px 0 rgba(255,255,255,.3); }
+  .kerap b { font-size: 12.5px; line-height: 1.25; letter-spacing: -.1px; }
+  /* ---------- kumpulan aplikasi ---------- */
+  .kump { margin: 24px 2px 10px; font-size: 12px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: #8a93a8; display: flex; align-items: center; gap: 10px; }
+  .kump::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #dde2ec, transparent); }
+  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .app { position: relative; display: flex; flex-direction: column; gap: 12px; background: #fff; border-radius: 22px; padding: 16px; text-decoration: none; color: var(--pr-ink);
+         border: 1px solid rgba(14,23,48,.05); box-shadow: var(--pr-bayang); transition: transform .15s ease, box-shadow .2s; min-height: 150px; animation: prMasuk .5s cubic-bezier(.2,.8,.2,1) both; }
+  .app:active { transform: scale(.965); box-shadow: 0 4px 12px -6px rgba(14,23,48,.25); }
+  .app .ik { width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; color: #fff; box-shadow: 0 10px 20px -10px var(--c, rgba(0,0,0,.5)), inset 0 1px 0 rgba(255,255,255,.3); }
+  .app b { display: block; font-size: 15px; letter-spacing: -.2px; line-height: 1.25; }
+  .app span { display: block; font-size: 12px; color: var(--pr-muted); line-height: 1.45; margin-top: 4px; }
+  .app .lencana { position: absolute; top: 10px; left: 52px; min-width: 22px; height: 22px; border-radius: 999px; background: #dc2626; color: #fff; font: 800 12px/22px Poppins, sans-serif; text-align: center; padding: 0 6px; box-shadow: 0 0 0 3px #fff; }
+  .app .ai { position: absolute; top: 14px; right: 14px; font-size: 10px; font-weight: 800; letter-spacing: .6px; padding: 4px 8px; border-radius: 999px; color: #5b21b6; background: linear-gradient(135deg, #f3e8ff, #e0e7ff); box-shadow: inset 0 0 0 1px rgba(124,58,237,.18); }
+  .app.lebar { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 0; }
+  .app.lebar .tx { flex: 1; min-width: 0; }
+  .app.lebar .anak { color: #b6bccb; font-size: 22px; }
+  .app.nanti { grid-column: 1 / -1; border: 1.5px dashed #d3d9e6; background: transparent; box-shadow: none; min-height: 0; flex-direction: row; align-items: center; padding: 12px 16px; }
+  .app.nanti .ik { width: 34px; height: 34px; border-radius: 11px; font-size: 16px; background: #e9edf6; color: #8a93a8; box-shadow: none; }
+  .g1 { background: linear-gradient(135deg, #1e3a8a, #3b82f6); --c: rgba(30,64,175,.8); } .g2 { background: linear-gradient(135deg, #6d28d9, #a78bfa); --c: rgba(109,40,217,.8); }
+  .g3 { background: linear-gradient(135deg, #0f766e, #2dd4bf); --c: rgba(15,118,110,.8); } .g4 { background: linear-gradient(135deg, #c2410c, #fb923c); --c: rgba(194,65,12,.8); }
+  .g5 { background: linear-gradient(135deg, #0a1f44, #3347c4); --c: rgba(10,31,68,.8); } .g6 { background: linear-gradient(135deg, #be123c, #fb7185); --c: rgba(190,18,60,.8); }
+  .g7 { background: linear-gradient(135deg, #047857, #34d399); --c: rgba(4,120,87,.8); } .g8 { background: linear-gradient(135deg, #92400e, #d4a648); --c: rgba(146,64,14,.8); }
+  /* ---------- panduan simpan di telefon ---------- */
+  .simpan { background: linear-gradient(160deg, #fffdf6, #fff7e0); border: 1px solid #f0dfa8; border-radius: 22px; padding: 16px; margin-top: 16px; box-shadow: 0 12px 30px -18px rgba(146,100,14,.45); }
+  .simpan .tj { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: #5c4307; }
+  .simpan .tj .x { margin-left: auto; border: 0; background: rgba(146,100,14,.08); color: #7a5b00; font: 600 12px inherit; cursor: pointer; padding: 6px 10px; border-radius: 999px; }
+  .simpan .tab { display: flex; margin: 12px 0 6px; }
+  .simpan .tab button { flex: 1; cursor: pointer; font-family: inherit; font-size: 13px; }
+  .simpan ol { margin: 8px 0 0; padding-left: 22px; font-size: 14px; line-height: 1.7; color: #3f3412; }
+  .simpan .ikon-k { display: inline-grid; place-items: center; min-width: 24px; height: 22px; border: 1.5px solid #8a7a4a; border-radius: 6px; font-size: 12px; padding: 0 4px; vertical-align: -3px; background: #fff; }
+  .simpan .amaran { background: #fde2e2; color: #8a1c1c; border-radius: 12px; padding: 9px 11px; font-size: 12.5px; margin-top: 10px; line-height: 1.45; }
+  .simpan .ok { margin-top: 12px; width: 100%; }
+  .simpan .pasang { display: flex !important; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 0 14px; margin-top: 4px; text-decoration: none; line-height: 1.2; }
+  .kecil-simpan { text-align: center; margin: 18px 0 0; }
+  .kecil-simpan .lnk { background: #fff; border: 1px solid var(--pr-line); border-radius: 999px; padding: 9px 16px; box-shadow: var(--pr-bayang); }
+  @media (min-width: 620px) { .apps { grid-template-columns: 1fr 1fr 1fr; } .hero { border-radius: 0 0 36px 36px; } }
+  @media (max-width: 360px) { .app { padding: 14px; min-height: 140px; } .app b { font-size: 14px; } .hero .salam h1 { font-size: 24px; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+
+<div class="utama">
+  <header class="hero">
+    <div class="baris">
+      <div class="lencana"><img id="logo" alt=""></div>
+      <div><div class="jenama">EZ<i>DTHO</i></div><div class="sek">SMK Desa Tun Hussein Onn · Kuala Lumpur</div></div>
+    </div>
+    <div class="salam"><small id="tarikhKini"></small><h1 id="ucapan">Selamat datang, Cikgu</h1><p>Semua urusan guru, siap dalam beberapa sentuhan.</p></div>
+  </header>
+
+  <div class="isi">
+    <a class="kini" id="kini" data-p="saya" style="display:none">
+      <div class="jam" id="kiniJam"></div>
+      <div class="tx"><div class="lbl" id="kiniLbl"></div><b id="kiniTajuk"></b><span id="kiniSub"></span></div>
+      <div class="anak">›</div>
+    </a>
+
+    <a class="kini" id="reliefBanner" data-p="saya" style="display:none;margin-top:12px;background:linear-gradient(135deg,#fff7ed,#ffedd5);border-color:#fdba74"><div class="jam" style="background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff">🔔</div><div class="tx"><div class="lbl rel" id="reliefLbl"></div><b id="reliefTajuk"></b><span id="reliefSub"></span></div><div class="anak">›</div></a>
+    <div id="hariJadi" class="hj" style="display:none"></div>
+    <div id="kerapBox" style="display:none"><div class="kump">⭐ Kerap digunakan</div><div class="kerap" id="kerap"></div></div>
+
+    <div class="kump">Pengajaran &amp; murid</div>
+    <div class="apps">
+      <a class="app lebar" data-p="saya"><div class="ik g1">🙋</div><div class="tx"><b>Jadual Saya</b><span>Hari ini, relief &amp; seminggu</span></div><div class="anak">›</div></a>
+      <a class="app" data-p="rph"><i class="ai">AI</i><div class="ik g8">📝</div><div><b>RPH Mingguan</b><span>DSKP + RPT → RPH seminggu</span></div></a>
+      <a class="app" data-p="rpt"><i class="ai">AI</i><div class="ik g5">🗓️</div><div><b>RPT Tahunan</b><span>DSKP + takwim → RPT</span></div></a>
+      <a class="app" data-p="ulasan"><i class="ai">AI</i><div class="ik g3">💬</div><div><b>Ulasan Murid</b><span>Ulasan setiap murid</span></div></a>
+      <a class="app" data-p="pm"><i class="ai">AI</i><div class="ik g6">📊</div><div><b>Post-Mortem</b><span>Analisis gred &amp; PPTX</span></div></a>
+      <a class="app" data-p="tempah"><div class="ik g7">🕌</div><div><b>Tempahan Bilik</b><span>Surau, dewan &amp; makmal</span></div></a>
+    </div>
+
+    <div class="kump">Program &amp; dokumen</div>
+    <div class="apps">
+      <a class="app lebar" data-p="program"><i class="ai" style="position:static;order:3">AI</i><div class="ik g5">📦</div><div class="tx"><b>Pakej Program</b><span>Kertas kerja → semua dokumen</span></div></a>
+      <a class="app" data-p="surat"><i class="ai">AI</i><div class="ik g4">✉️</div><div><b>Surat Rasmi</b><span>Kebenaran, jemputan &amp; lagi</span></div></a>
+      <a class="app" data-p="sijil"><i class="ai">AI</i><div class="ik g2">🏅</div><div><b>Sijil Pukal</b><span>Ratusan sijil, 5 reka bentuk</span></div></a>
+      <a class="app" data-p="dokumentasi"><i class="ai">AI</i><div class="ik g5">📘</div><div><b>Dokumentasi</b><span>Buku program bertema</span></div></a>
+      <a class="app" data-p="opr"><div class="ik g2">📄</div><div><b>Destho OPR</b><span>One Page Report</span></div></a>
+      <a class="app" data-p="minit"><i class="ai">AI</i><div class="ik g5">🗒️</div><div><b>Minit Mesyuarat</b><span>Nota → minit rasmi</span></div></a>
+      <a class="app" data-p="curai"><i class="ai">AI</i><div class="ik g4">📋</div><div><b>e-Minit Curai</b><span>Taklimat → borang rasmi</span></div></a>
+      <a class="app" data-p="lawatan"><i class="ai">AI</i><div class="ik g7">🚌</div><div><b>Dokumen Lawatan</b><span>10 dokumen SPI 9/2023</span></div></a>
+    </div>
+
+    <div class="kump">Pentadbiran</div>
+    <div class="apps">
+      <a class="app" data-p="jadual"><i class="ai">AI</i><div class="ik g8">🗓️</div><div><b>Jadual Guru</b><span>Susun jadual automatik</span></div></a>
+      <a class="app" data-p="relief"><i class="ai">AI</i><div class="ik g6">🔁</div><div><b>Jadual Relief</b><span>Relief, cetak &amp; WhatsApp</span></div></a>
+      <a class="app lebar" data-p="berhenti"><i class="ai" style="position:static;order:3">AI</i><div class="ik g3">🎓</div><div class="tx"><b>Sijil Berhenti Sekolah &amp; Testimonial</b><span>Isi atau imbas borang → dua sijil siap cetak</span></div></a>
+    </div>
+
+    <a class="kini cadangan" data-p="cadangan" style="margin-top:22px"><div class="jam" style="background:linear-gradient(135deg,#fff7e0,#f6e3ad);font-size:24px">💡</div><div class="tx"><div class="lbl">Bantu kami tambah baik</div><b>Ada cadangan untuk EZDTHO?</b><span>Kongsi idea atau masalah – boleh lampir fail contoh</span></div><div class="anak">›</div></a>
+
+    <!-- Panduan ringkas simpan di telefon -->
+    <div class="simpan" id="simpan">
+      <div class="tj">📱 Simpan di skrin utama <button class="x" onclick="sudahSimpan()" title="Tutup">Tutup ✕</button></div>
+      <div class="sub" style="font-size:12.5px;margin-top:4px">Buka EZDTHO seperti aplikasi – tak perlu cari pautan lagi.</div>
+      <div class="amaran" id="dalamApp" style="display:none">⚠ Anda membuka EZDTHO dari dalam WhatsApp/Telegram. Tekan <b>⋮</b> atau <b>…</b> di atas, pilih <b>Buka dalam pelayar</b> (Chrome/Safari) dahulu.</div>
+      <div class="tab"><button data-t="ios">iPhone</button><button data-t="and">Android</button></div>
+      <a class="btn utama pasang" id="btnPasang" href="https://ezdtho-dtho.netlify.app" target="_blank" rel="noopener">⬇ Buka halaman pasang EZDTHO</a>
+      <ol id="langkahIos">
+        <li>Tekan butang di atas – halaman pasang dibuka dalam <b>Safari</b>.</li>
+        <li>Di halaman itu, tekan <b>Kongsi</b> <span class="ikon-k">⬆</span> di bawah skrin.</li>
+        <li>Pilih <b>Tambah ke Skrin Utama</b> → <b>Tambah</b>. Ikon EZDTHO akan muncul.</li>
+      </ol>
+      <ol id="langkahAnd">
+        <li>Tekan butang di atas – halaman pasang dibuka dalam <b>Chrome</b>.</li>
+        <li>Tekan menu <span class="ikon-k">⋮</span> di atas kanan.</li>
+        <li>Pilih <b>Tambah ke skrin utama</b> → <b>Tambah</b>. Ikon EZDTHO akan muncul.</li>
+      </ol>
+      <div class="sub" style="font-size:12px;margin-top:8px">💡 Simpan dari halaman pasang (bukan dari halaman ini) supaya ikon logo EZDTHO digunakan. Jika ikon lama sudah ada, buang dahulu.</div>
+      <button class="btn soft ok" onclick="sudahSimpan()">✓ Sudah disimpan</button>
+    </div>
+    <div class="kecil-simpan" id="bukaSimpan" style="display:none"><button class="lnk" onclick="tunjukSimpan()">📱 Cara simpan di telefon</button></div>
+
+    <div style="text-align:center;margin-top:22px"><button class="sgPautan" onclick="bukaSokong()">☕ Jimat masa anda? Sokong SistemGuru.My</button><div style="font-size:11px;color:#98a0b3;margin-top:4px">by DIM Holdings Sdn. Bhd.</div></div>
+    <div class="foot" style="margin-top:14px">
+      © 2026 EZDTHO <b>v3.31</b> · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener" style="font-weight:600;text-decoration:none">SistemGuru.My</a> · <a data-p="admin" style="font-weight:500;text-decoration:none;color:#98a0b3">Admin</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg"></div></div></div>
+
+<?!= include('Bersama') ?>
+<script>
+$('logo').src = LOGO_SURAT;
+document.querySelector('.utama').classList.add('rapat');
+(function () {
+  var d = new Date(), h = d.getHours(), m = h * 60 + d.getMinutes();
+  $('tarikhKini').textContent = HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear();
+  var nama = NAMA_GURU || '', pendek = String(nama).replace(/\s+(Binti|Bin|A\/P|A\/L|Anak)\s+.*$/i, '');
+  $('ucapan').textContent = (h < 12 ? 'Selamat pagi' : h < 14 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam') + ', ' + (pendek || 'Cikgu');
+  // kad "seterusnya" daripada salinan Jadual Saya dalam telefon
+  var D = bacaLS('saya_data'); if (!nama || !D || !D.jadual || !D.jadual.guru) return;
+  var g = D.jadual.guru.filter(function (x) { return x.nama === nama; })[0]; if (!g) return;
+  var di = d.getDay() - 1, iso = isoHariIni(), item = [];
+  if (di >= 0 && di < 5) {
+    item = g.blok.filter(function (b) { return b[0] === di; }).map(function (b) { return { mula: b[6], tamat: b[7], tajuk: b[4] || b[3], sub: b[5] + (b[8] ? ' · ' + b[8] : ''), rel: false }; });
+    (D.relief || []).forEach(function (r) {
+      if (r.tarikh !== iso || !r.gantian || String(r.gantian).toUpperCase() !== nama.toUpperCase()) return;
+      var kls = [].concat(r.kelas || []).join('/'), t = parseInt(kls, 10) || 3, mula = 450 + (r.waktu - 1) * 30 + (r.waktu > t + 1 ? 20 : 0);
+      item.push({ mula: mula, tamat: mula + 30, tajuk: 'Relief · ' + (r.subjek || ''), sub: kls + ' · ganti ' + (r.guru || ''), rel: true });
+    });
+  }
+  item.sort(function (a, b) { return a.mula - b.mula; });
+  var kini = item.filter(function (x) { return m >= x.mula && m < x.tamat; })[0], lepas = item.filter(function (x) { return x.mula > m; })[0], x = kini || lepas;
+  var jm = function (v) { return Math.floor(v / 60) % 12 || 12; }, mn = function (v) { return dua(v % 60); };
+  if (x) {
+    $('kiniJam').innerHTML = jm(x.mula) + ':' + mn(x.mula) + '<small>' + (x.mula < 720 ? 'pagi' : 'ptg') + '</small>';
+    $('kiniLbl').textContent = kini ? '● Sedang berlangsung' : 'Kelas seterusnya'; $('kiniLbl').className = 'lbl' + (kini ? ' sek' : '') + (x.rel ? ' rel' : '');
+    $('kiniTajuk').textContent = x.tajuk; $('kiniSub').textContent = x.sub + ' · hingga ' + jm(x.tamat) + ':' + mn(x.tamat);
+  } else {
+    $('kiniJam').innerHTML = '✓'; $('kiniLbl').textContent = di >= 0 && di < 5 ? 'Hari ini' : 'Hujung minggu';
+    $('kiniTajuk').textContent = di >= 0 && di < 5 ? (item.length ? 'Semua kelas selesai' : 'Tiada kelas hari ini') : 'Selamat berehat'; $('kiniSub').textContent = 'Lihat jadual seminggu';
+  }
+  $('kini').style.display = ''; document.querySelector('.utama').classList.remove('rapat');
+})();
+/* relief hari ini / esok untuk guru ini (data terkini dari pelayan) */
+(function () {
+  var nama = NAMA_GURU; if (!nama || !(window.google && google.script && google.script.run)) return;
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r) return; simpanLS('saya_data', r); if (r.jadual) nama = selarasNamaGuru(r.jadual.guru.map(function (g) { return g.nama; })) || nama;
+    var d = new Date(), tk = isoHariIni(), esok = isoTarikh(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)), K = function (x) { return String(x || '').toUpperCase().trim(); };
+    var rb = (r.relief || []).filter(function (x) { return x.gantian && K(x.gantian) === K(nama) && (x.tarikh === tk || x.tarikh === esok); }).sort(function (a, b) { return a.tarikh < b.tarikh ? -1 : a.tarikh > b.tarikh ? 1 : a.waktu - b.waktu; });
+    if (!rb.length) return;
+    $('reliefLbl').textContent = 'Relief untuk anda'; $('reliefTajuk').textContent = rb.length + ' relief ' + (rb.every(function (x) { return x.tarikh === tk; }) ? 'hari ini' : rb.every(function (x) { return x.tarikh === esok; }) ? 'esok' : 'hari ini & esok');
+    $('reliefSub').textContent = rb.map(function (x) { return (x.tarikh === tk ? '' : 'Esok ') + 'W' + x.waktu + ' ' + [].concat(x.kelas).join('/'); }).join(' · ');
+    $('reliefBanner').style.display = ''; $('reliefBanner').href = pautan('saya');
+    var tile = document.querySelector('.app[data-p="saya"]'); if (tile) tile.insertAdjacentHTML('beforeend', '<span class="lencana">' + rb.length + '</span>');
+  }).jadualSayaData(isoHariIni());
+})();
+document.querySelectorAll('.app').forEach(function (a, i) { a.style.animationDelay = (0.03 * i) + 's'; });
+/* 🎂 Hari jadi guru (nama + hari/bulan sahaja) */
+(function () {
+  var H = ASET.hariJadi || {}, ini = H.ini || [], esok = H.esok || []; if (!ini.length && !esok.length) return;
+  var pendek = function (n) { return String(n).replace(/^(Puan|Encik|Cik|Ustaz|Ustazah|Tuan|Dr\.?)\s+/i, '').split(/\s+(?:Bin|Binti|A\/P|A\/L|Anak)\s+/i)[0]; };
+  var K = function (n) { return String(n || '').toUpperCase().replace(/\s+/g, ' ').trim(); }, saya = NAMA_GURU && ini.some(function (n) { return K(n) === K(NAMA_GURU); });
+  var h = '';
+  if (ini.length) {
+    var ucap = 'Selamat Hari Jadi, ' + ini.map(function (n) { return 'Cikgu ' + pendek(n); }).join(', ') + '! 🎂🎉 Semoga dipanjangkan umur, dimurahkan rezeki & sentiasa sihat. – Warga SMK Desa Tun Hussein Onn';
+    h += '<div class="t">🎂 Hari jadi hari ini</div><b>' + ini.map(function (n) { return esc(n); }).join('<br>') + '</b><a href="https://wa.me/?text=' + encodeURIComponent(ucap) + '" target="_blank" rel="noopener">💬 Ucap di WhatsApp</a>';
+  }
+  if (esok.length) h += '<div class="e">' + (ini.length ? '' : '<div class="t" style="margin-bottom:4px">🎂 Hari jadi esok</div>') + (ini.length ? 'Esok: ' : '') + esok.map(function (n) { return esc(n); }).join(', ') + '</div>';
+  $('hariJadi').innerHTML = h; $('hariJadi').style.display = '';
+  if (saya) {
+    $('ucapan').textContent = 'Selamat Hari Jadi, ' + pendek(NAMA_GURU) + '! 🎂';
+    document.querySelector('.hero .salam p').textContent = 'Terima kasih atas jasa anda. Semoga hari ini indah & penuh berkat.';
+    try { if (sessionStorage.getItem('hj_konfeti') !== isoHariIni()) { sessionStorage.setItem('hj_konfeti', isoHariIni()); konfeti(); } } catch (e) { konfeti(); }
+  }
+})();
+function konfeti() {
+  var c = document.createElement('canvas'); c.id = 'konfeti'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+  var x = c.getContext('2d'), w = ['#c9a24b', '#f3dc9b', '#2c4fb0', '#db2777', '#10b981', '#f59e0b'], P = [];
+  for (var i = 0; i < 140; i++) P.push({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, r: 4 + Math.random() * 5, vx: -1.5 + Math.random() * 3, vy: 2 + Math.random() * 3.5, a: Math.random() * 6, va: -.2 + Math.random() * .4, w: w[i % w.length] });
+  var t0 = Date.now();
+  (function lukis() { x.clearRect(0, 0, c.width, c.height); var hidup = Date.now() - t0 < 4200;
+    P.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.w; x.globalAlpha = hidup ? 1 : Math.max(0, 1 - (Date.now() - t0 - 4200) / 800); x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (Date.now() - t0 < 5000) requestAnimationFrame(lukis); else c.remove(); })();
+}
+/* ⭐ Kerap digunakan: 3 aplikasi paling kerap dibuka di telefon ini (atau paling popular di DTHO) */
+(function () {
+  var guna = bacaLS('ezdtho_guna') || {}, jum = Object.keys(guna).reduce(function (s, k) { return s + guna[k]; }, 0);
+  var ada = function (k) { return document.querySelector('.apps .app[data-p="' + k + '"]'); };
+  var urut = jum >= 3 ? Object.keys(guna).sort(function (a, b) { return guna[b] - guna[a]; }) : (ASET.popular || []);
+  urut = urut.concat(['saya', 'rph', 'surat']).filter(function (k, i, a) { return ada(k) && a.indexOf(k) === i; }).slice(0, 3);
+  $('kerap').innerHTML = urut.map(function (k, i) { var t = ada(k), ik = t.querySelector('.ik');
+    return '<a data-p="' + k + '" style="animation-delay:' + (0.05 * i) + 's"><div class="' + ik.className + '">' + ik.innerHTML + '</div><b>' + t.querySelector('b').textContent + '</b></a>'; }).join('');
+  $('kerapBox').style.display = '';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-p]'); if (!a) return; var k = a.getAttribute('data-p'); if (!ada(k)) return;
+    guna[k] = (guna[k] || 0) + 1; simpanLS('ezdtho_guna', guna);
+    if (k === 'opr' && window.google && google.script && google.script.run) google.script.run.catatGuna('opr');
+  }, true);
+})();
+document.querySelectorAll('[data-p]').forEach(function (a) { a.href = pautan(a.getAttribute('data-p')); a.target = '_top'; });
+/* Destho OPR = aplikasi sedia ada (projek Apps Script berasingan) → buka pautan asalnya */
+document.querySelectorAll('[data-p="opr"]').forEach(function (opr) {
+  if (ASET.urlOpr) opr.href = ASET.urlOpr;
+  else if (URL_APP) opr.addEventListener('click', function (e) {   // Apps Script tetapi URL_OPR belum diisi
+    e.preventDefault(); toast('Admin: sila isi URL_OPR dalam Code.gs (pautan Destho OPR sedia ada).', 6000);
+  });
+});
+
+/* ---------- panduan simpan di telefon ---------- */
+var ua = navigator.userAgent;
+var IOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var TELEFON = IOS || /Android/.test(ua);
+function pilihTab(t) {
+  document.querySelectorAll('.simpan .tab button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+  $('langkahIos').style.display = t === 'ios' ? '' : 'none';
+  $('langkahAnd').style.display = t === 'and' ? '' : 'none';
+}
+document.querySelectorAll('.simpan .tab button').forEach(function (b) { b.onclick = function () { pilihTab(b.getAttribute('data-t')); }; });
+function sudahSimpan() { simpanLS('ezdtho_simpan', 1); $('simpan').style.display = 'none'; $('bukaSimpan').style.display = ''; }
+function tunjukSimpan() { $('simpan').style.display = ''; $('bukaSimpan').style.display = 'none'; }
+pilihTab(IOS ? 'ios' : 'and');
+if (/FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|; wv\)/i.test(ua)) $('dalamApp').style.display = '';
+if (bacaLS('ezdtho_simpan') || !TELEFON) { $('simpan').style.display = 'none'; $('bukaSimpan').style.display = ''; }
+</script>
+</body>
+</html>

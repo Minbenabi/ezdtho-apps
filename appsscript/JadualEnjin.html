@@ -1,0 +1,736 @@
+<script id="jeSumber">
+/* =====================================================================
+ * EZDTHO · Jadual Guru – ENJIN PENYUSUN JADUAL
+ * Input : baris senarai (kelas, subjek, guru, waktu, blok, kumpulan, bilik, slot tetap) + tetapan masa
+ * Output: kedudukan setiap blok (hari, waktu) tanpa pertindihan guru / kelas / bilik
+ * Algoritma: carian berulang (iterative forward search) + "bump" konflik + statistik konflik
+ * ===================================================================== */
+var JE = (function () {
+  var HARI = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
+
+  function minit(s) { var m = String(s || '').match(/(\d{1,2})\D?(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : 450; }
+  function jam(m) { var h = Math.floor(m / 60), n = m % 60, h12 = h > 12 ? h - 12 : h; return h12 + ':' + (n < 10 ? '0' : '') + n; }
+  function kunciNama(s) { return String(s || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+
+  /* ---------- masa ---------- */
+  function tetapanTing(tet, ting) {
+    var t = tet.ting && tet.ting[ting];
+    if (t) return t;
+    var semua = Object.keys(tet.ting || {});
+    return semua.length ? tet.ting[semua[0]] : { selepas: 0, tempoh: 0 };
+  }
+  /** masa [mula, tamat] (minit) bagi waktu p (1..bil) untuk tingkatan tertentu */
+  function masaWaktu(tet, ting, p) {
+    var r = tetapanTing(tet, ting), m0 = minit(tet.mula), d = +tet.tempoh || 30;
+    var mula = m0 + (p - 1) * d + (r.selepas && p > r.selepas ? (+r.tempoh || 0) : 0);
+    return [mula, mula + d];
+  }
+  /** Lajur paparan: waktu 1..bil + lajur rehat bagi setiap tingkatan */
+  function lajur(tet, tingList) {
+    var rehat = [];
+    tingList.forEach(function (t) { var r = tetapanTing(tet, t); if (r.selepas && r.tempoh) rehat.push({ ting: t, selepas: +r.selepas, tempoh: +r.tempoh }); });
+    rehat.sort(function (a, b) { return a.selepas - b.selepas || a.ting - b.ting; });
+    var out = [], ri = 0;
+    for (var p = 1; p <= tet.bil; p++) {
+      out.push({ jenis: 'w', p: p });
+      while (ri < rehat.length && rehat[ri].selepas === p) {
+        var r = rehat[ri++], m = masaWaktu(tet, r.ting, p)[1];
+        out.push({ jenis: 'r', ting: r.ting, no: ri, mula: m, tamat: m + r.tempoh });
+      }
+    }
+    return out;
+  }
+
+  /* ---------- bina model ---------- */
+  function pecahBlok(waktu, blokTeks) {
+    var b = String(blokTeks || '').split(/[+,\s]+/).map(Number).filter(function (x) { return x > 0; });
+    var jum = b.reduce(function (a, x) { return a + x; }, 0);
+    if (b.length && jum === waktu) return b;
+    var n = waktu, k = Math.ceil(n / 3), asas = Math.floor(n / k), lebih = n % k, out = [];
+    for (var i = 0; i < k; i++) out.push(asas + (i < lebih ? 1 : 0));
+    return n > 0 ? out : [];
+  }
+  function bacaSlot(s) {
+    var m = String(s || '').match(/([A-Za-z]+)\D*(\d{1,2})/);
+    if (!m) return null;
+    var h = HARI.findIndex(function (x) { return x.toLowerCase().indexOf(m[1].toLowerCase().substring(0, 3)) === 0; });
+    return h < 0 ? null : { d: h, p: +m[2] };
+  }
+  function normKelas(s) {
+    s = String(s || '').trim().toUpperCase();
+    if (!s || s === '-') return '';
+    if (/^SEMUA/.test(s)) return 'SEMUA';
+    var m = s.match(/^(\d)\s*([A-Z])/);         // "3 AMANAH" → 3A, "3A" → 3A
+    return m ? m[1] + m[2] : s.replace(/\s+/g, '');
+  }
+
+  function bina(baris, tet) {
+    var amaran = [], kelas = [], ki = {}, guru = [], gi = {}, bilik = [], bi = {};
+    function tambahGuru(n) { var k = kunciNama(n); if (!k) return -1; if (!(k in gi)) { gi[k] = guru.length; guru.push(String(n).replace(/\s+/g, ' ').trim()); } return gi[k]; }
+    baris.forEach(function (b) {
+      b.kelas = normKelas(b.kelas);
+      if (b.kelas && b.kelas !== 'SEMUA' && !(b.kelas in ki)) { ki[b.kelas] = kelas.length; kelas.push(b.kelas); }
+      b.semuaGuru = b.guru.length === 1 && /^SEMUA/i.test(b.guru[0]);
+      if (!b.semuaGuru) b.gIdx = b.guru.map(tambahGuru).filter(function (x) { return x >= 0; });
+    });
+    kelas.sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); });
+    kelas.forEach(function (k, i) { ki[k] = i; });
+    var semuaG = guru.map(function (_, i) { return i; });
+    baris.forEach(function (b) {
+      if (b.semuaGuru) b.gIdx = semuaG.slice();
+      b.kIdx = b.kelas === 'SEMUA' ? kelas.map(function (_, i) { return i; }) : (b.kelas ? [ki[b.kelas]] : []);
+      b.bIdx = String(b.bilik || '').split(/[,;]/).map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean).map(function (s) { if (!(s in bi)) { bi[s] = bilik.length; bilik.push(s); } return bi[s]; });
+    });
+
+    /* panjang hari setiap kelas: jumlah waktu diagihkan sama rata, ikut had harian */
+    var jumKelas = kelas.map(function () { return 0; });
+    baris.forEach(function (b) { b.kIdx.forEach(function (c) { jumKelas[c] += b.waktu; }); });
+    // baris berkumpulan dikira sekali sahaja per kelas (semua ahli kumpulan sama masa) – sudah betul kerana setiap baris = satu kelas
+    var hadHari = tet.hadHari.map(Number), keut = [0, 1, 3, 2, 4];
+    var panjang = kelas.map(function (k, c) {
+      var L = [0, 0, 0, 0, 0], T = jumKelas[c], had = hadHari.reduce(function (a, x) { return a + Math.min(x, tet.bil); }, 0);
+      if (T > had) amaran.push('Kelas ' + k + ': jumlah ' + T + ' waktu melebihi had seminggu (' + had + ').');
+      for (var n = 0; n < Math.min(T, had); n++) {
+        var pilih = -1;
+        keut.forEach(function (d) { if (L[d] < Math.min(hadHari[d], tet.bil) && (pilih < 0 || L[d] < L[pilih])) pilih = d; });
+        L[pilih]++;
+      }
+      return L;
+    });
+
+    /* kumpulan → kad (blok) */
+    var kump = {}, unit = [];
+    baris.forEach(function (b, i) {
+      if (!b.waktu || b.waktu <= 0) return;
+      if (!b.gIdx.length && !b.kIdx.length) return;
+      var k = String(b.kumpulan || '').trim().toUpperCase();
+      if (k) { if (!kump[k]) { kump[k] = { baris: [] }; unit.push(kump[k]); } kump[k].baris.push(i); }
+      else unit.push({ baris: [i] });
+    });
+    var kad = [];
+    unit.forEach(function (u) {
+      var b0 = baris[u.baris[0]], blok = pecahBlok(b0.waktu, b0.blok);
+      u.baris.forEach(function (i) {
+        var b = baris[i];
+        if (b.waktu !== b0.waktu) amaran.push('Kumpulan "' + b0.kumpulan + '": ' + (b.kelas || '-') + ' ' + b.subjek + ' ada ' + b.waktu + ' waktu, berbeza dengan ' + (b0.kelas || '-') + ' (' + b0.waktu + '). Digunakan ' + b0.waktu + '.');
+      });
+      var kIdx = [], gIdx = [], bIdx = [], harian = [];
+      u.baris.forEach(function (i) {
+        var b = baris[i];
+        b.kIdx.forEach(function (c) { if (kIdx.indexOf(c) < 0) kIdx.push(c); harian.push(c + '|' + kunciNama(b.subjek)); });
+        b.gIdx.forEach(function (g) { if (gIdx.indexOf(g) < 0) gIdx.push(g); });
+        b.bIdx.forEach(function (r) { if (bIdx.indexOf(r) < 0) bIdx.push(r); });
+      });
+      var tetap = bacaSlot(b0.slot);
+      blok.forEach(function (len, j) {
+        kad.push({ id: kad.length, baris: u.baris, len: len, k: kIdx, g: gIdx, r: bIdx, harian: kIdx.length ? harian : [], tetap: tetap && j === 0 ? tetap : null });
+      });
+    });
+    return { kelas: kelas, guru: guru, bilik: bilik, kad: kad, panjang: panjang, jumKelas: jumKelas, amaran: amaran, baris: baris, tet: tet };
+  }
+
+  /* ---------- penyelesai ---------- */
+  function Penyelesai(M, pilihan) {
+    pilihan = pilihan || {};
+    var tet = M.tet, D = 5, U0 = minit(tet.mula), UNIT = 5;
+    var nU = Math.ceil(((+tet.bil + 2) * (+tet.tempoh || 30) + 120) / UNIT);
+    var K = M.kad, nK = K.length, rnd = mulberry(pilihan.benih || 12345);
+    var tingKelas = M.kelas.map(function (k) { return parseInt(k, 10) || 0; });
+    var tingLalai = tingKelas.length ? tingKelas[0] : 0;
+    var hadGuru = +tet.hadGuruSehari || 0;
+    var W = { saiz: 4, stat: 30, bising: 40, lompang: 60, lubang: 45, lebih: 4 };
+    var longgar = pilihan.longgar === undefined ? 1 : +pilihan.longgar; for (var kw in (pilihan.w || {})) W[kw] = pilihan.w[kw];
+
+    // unit masa setiap (ting, p)
+    var cacheU = {};
+    function unitWaktu(ting, p) {
+      var key = ting + ':' + p; if (cacheU[key]) return cacheU[key];
+      var m = masaWaktu(tet, ting, p), a = Math.max(0, Math.round((m[0] - U0) / UNIT)), b = Math.round((m[1] - U0) / UNIT);
+      return (cacheU[key] = [a, b]);
+    }
+    // nilai (domain) bagi setiap kad + unit masa
+    K.forEach(function (c) {
+      var tings = []; c.k.forEach(function (ci) { if (tings.indexOf(tingKelas[ci]) < 0) tings.push(tingKelas[ci]); });
+      if (!tings.length) tings = [tingLalai];
+      c.tings = tings;
+      c.dom = [];
+      for (var d = 0; d < D; d++) {
+        var hadD = Math.min(+tet.hadHari[d], +tet.bil);
+        var maxP = c.k.length ? Math.min.apply(null, c.k.map(function (ci) { return Math.min(hadD, M.panjang[ci][d] + longgar); })) : hadD;
+        for (var p = 1; p + c.len - 1 <= maxP; p++) {
+          if (c.tetap && (c.tetap.d !== d || c.tetap.p !== p)) continue;
+          c.dom.push(d * 100 + p);
+        }
+      }
+      c.saiz = c.len * (1 + c.k.length + c.g.length + c.r.length);
+      if (pilihan.tanpaHarian) c.harian = [];
+      if (pilihan.tanpaGuru) c.g = [];
+    });
+
+    // jumlah panjang blok yang boleh dibentuk bagi setiap kelas (elak lompang yang tidak boleh diisi)
+    var boleh = M.kelas.map(function () { var a = new Uint8Array(30); a[0] = 1; return a; });
+    K.forEach(function (c) { c.k.forEach(function (ci) { var a = boleh[ci]; for (var t = 29; t >= c.len; t--) if (a[t - c.len]) a[t] = 1; }); });
+    var nilai = new Int32Array(nK).fill(-1);
+    var gridK = M.kelas.map(function () { return new Int32Array(D * 20).fill(-1); });
+    var gridG = M.guru.map(function () { return new Int32Array(D * nU).fill(-1); });
+    var gridR = M.bilik.map(function () { return new Int32Array(D * nU).fill(-1); });
+    var harian = {};        // "c|subjek|d" -> kad
+    var bebanG = M.guru.map(function () { return [0, 0, 0, 0, 0]; });
+    var statK = {};         // statistik konflik "kad:nilai" -> kiraan
+
+    function selang(c, d, p) {   // senarai [a,b) unit (digabung) untuk setiap tingkatan yang terlibat
+      var sl = [];
+      c.tings.forEach(function (t) { for (var q = p; q < p + c.len; q++) sl.push(unitWaktu(t, q)); });
+      sl.sort(function (a, b) { return a[0] - b[0]; });
+      var out = [];
+      sl.forEach(function (x) { var l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
+      return out;
+    }
+    function konflik(c, v, set) {
+      var d = Math.floor(v / 100), p = v % 100, i, j, u, x;
+      for (i = 0; i < c.k.length; i++) { var gk = gridK[c.k[i]]; for (j = p; j < p + c.len; j++) { x = gk[d * 20 + j]; if (x >= 0 && x !== c.id) set[x] = 1; } }
+      for (i = 0; i < c.harian.length; i++) { x = harian[c.harian[i] + '|' + d]; if (x !== undefined && x >= 0 && x !== c.id) set[x] = 1; }
+      var sl = selang(c, d, p);
+      for (i = 0; i < c.g.length; i++) { var gg = gridG[c.g[i]]; for (j = 0; j < sl.length; j++) for (u = sl[j][0]; u < sl[j][1]; u++) { x = gg[d * nU + u]; if (x >= 0 && x !== c.id) set[x] = 1; } }
+      for (i = 0; i < c.r.length; i++) { var gr = gridR[c.r[i]]; for (j = 0; j < sl.length; j++) for (u = sl[j][0]; u < sl[j][1]; u++) { x = gr[d * nU + u]; if (x >= 0 && x !== c.id) set[x] = 1; } }
+      return set;
+    }
+    function tanda(c, v, id) {
+      var d = Math.floor(v / 100), p = v % 100, i, j, u;
+      for (i = 0; i < c.k.length; i++) for (j = p; j < p + c.len; j++) gridK[c.k[i]][d * 20 + j] = id;
+      for (i = 0; i < c.harian.length; i++) harian[c.harian[i] + '|' + d] = id;
+      var sl = selang(c, d, p);
+      for (i = 0; i < c.g.length; i++) { for (j = 0; j < sl.length; j++) for (u = sl[j][0]; u < sl[j][1]; u++) gridG[c.g[i]][d * nU + u] = id; bebanG[c.g[i]][d] += (id >= 0 ? 1 : -1) * c.len; }
+      for (i = 0; i < c.r.length; i++) for (j = 0; j < sl.length; j++) for (u = sl[j][0]; u < sl[j][1]; u++) gridR[c.r[i]][d * nU + u] = id;
+    }
+    function letak(c, v) { nilai[c.id] = v; tanda(c, v, c.id); }
+    function angkat(c) { tanda(c, nilai[c.id], -1); nilai[c.id] = -1; }
+    function lembut(c, v) {             // penalti lembut
+      var d = Math.floor(v / 100), p = v % 100, s = 0, i;
+      if (hadGuru) for (i = 0; i < c.g.length; i++) { var lebih = bebanG[c.g[i]][d] + c.len - hadGuru; if (lebih > 0) s += 3 * lebih; }
+      // elak subjek sama pada hari berturut-turut (sebar sepanjang minggu)
+      for (i = 0; i < c.harian.length; i++) {
+        var a = harian[c.harian[i] + '|' + (d - 1)], b = harian[c.harian[i] + '|' + (d + 1)];
+        if (a !== undefined && a >= 0) s += 0.6; if (b !== undefined && b >= 0) s += 0.6;
+      }
+      if (!c.k.length) s += p * 0.01;
+      for (i = 0; i < c.k.length; i++) {
+        var ci = c.k[i], g = gridK[ci], L = M.panjang[ci][d], q, a = 0, akhir = p + c.len - 1;
+        for (q = p - 1; q >= 1 && g[d * 20 + q] < 0; q--) a++;
+        if (a && !boleh[ci][a]) s += W.lompang;
+        // lubang: waktu kosong sebelum waktu terakhir kelas pada hari itu
+        for (q = 20 - 1; q > akhir; q--) if (g[d * 20 + q] >= 0 && g[d * 20 + q] !== c.id) { akhir = q; break; }
+        var lubang = 0;
+        for (q = 1; q <= akhir; q++) if ((q < p || q >= p + c.len) && g[d * 20 + q] < 0) lubang++;
+        s += lubang * W.lubang;
+        if (akhir > L) s += (akhir - L) * W.lebih;
+      }
+      return s;
+    }
+
+    var belum = [];
+    K.forEach(function (c) { if (!c.dom.length) return; belum.push(c.id); });
+    var tiadaDomain = K.filter(function (c) { return !c.dom.length; });
+    var terbaik = null, terbaikBelum = Infinity, terbaikSkor = Infinity, lubangKini = -1, iter = 0;
+    function kiraLubang() {
+      var n = 0, calon = [];
+      for (var ci = 0; ci < M.kelas.length; ci++) for (var d = 0; d < D; d++) {
+        var g = gridK[ci], akhir = 0, q;
+        for (q = 19; q >= 1; q--) if (g[d * 20 + q] >= 0) { akhir = q; break; }
+        for (q = 1; q <= akhir; q++) if (g[d * 20 + q] < 0) {
+          n++;
+          if (q > 1 && g[d * 20 + q - 1] >= 0) calon.push(g[d * 20 + q - 1]);
+          for (var r = q + 1; r <= akhir; r++) if (g[d * 20 + r] >= 0) { calon.push(g[d * 20 + r]); break; }
+          var rr = 1 + Math.floor(rnd() * akhir); if (g[d * 20 + rr] >= 0) calon.push(g[d * 20 + rr]);
+        }
+      }
+      return { n: n, calon: calon };
+    }
+    var cubaan = new Int32Array(nK);
+
+    function langkah(n) {
+      for (var s = 0; s < n && belum.length; s++) {
+        iter++;
+        // pilih kad paling sukar
+        var bi = 0, bs = -1;
+        for (var i = 0; i < belum.length; i++) {
+          var c0 = K[belum[i]], sk = c0.saiz * 10 - c0.dom.length + cubaan[c0.id] * 3 + rnd() * 2 + (c0.tetap ? 1e6 : 0);
+          if (sk > bs) { bs = sk; bi = i; }
+        }
+        var c = K[belum[bi]]; belum[bi] = belum[belum.length - 1]; belum.pop();
+        cubaan[c.id]++;
+        // nilai terbaik
+        var pilihV = -1, pilihSkor = Infinity, pilihSet = null;
+        for (var j = 0; j < c.dom.length; j++) {
+          var v = c.dom[j], set = konflik(c, v, {}), skor = 0, ada = false;
+          for (var x in set) { var cx = K[x]; if (cx.tetap) { skor = Infinity; break; } skor += 100 + cx.saiz * W.saiz + (statK[c.id + ':' + v] || 0) * W.stat; ada = true; }
+          if (skor === Infinity) continue;
+          skor += lembut(c, v) + rnd() * (ada ? W.bising : 0.3);
+          if (skor < pilihSkor) { pilihSkor = skor; pilihV = v; pilihSet = set; }
+        }
+        if (pilihV < 0) { belum.push(c.id); continue; }
+        for (var y in pilihSet) { var cy = K[y]; angkat(cy); belum.push(cy.id); statK[c.id + ':' + pilihV] = (statK[c.id + ':' + pilihV] || 0) + 1; }
+        letak(c, pilihV);
+        if (!belum.length || belum.length < terbaikBelum) {
+          var sk2 = belum.length * 1000 + (belum.length ? 0 : kiraLubang().n);
+          if (sk2 < terbaikSkor) { terbaikSkor = sk2; terbaikBelum = belum.length; terbaik = Array.prototype.slice.call(nilai); }
+        }
+        // semua diletak tetapi masih ada lubang → angkat beberapa blok di sekitar lubang dan cuba lagi
+        if (!belum.length) {
+          var L2 = kiraLubang(); lubangKini = L2.n;
+          if (L2.n) {
+            var calon = L2.calon.filter(function (x) { return !K[x].tetap; });
+            for (var z = 0; z < 2 && calon.length; z++) { var pk = calon.splice(Math.floor(rnd() * calon.length), 1)[0]; if (nilai[pk] >= 0) { angkat(K[pk]); belum.push(pk); } }
+          }
+        }
+      }
+      return { iter: iter, belum: belum.length, terbaikBelum: terbaikBelum, lubang: belum.length ? -1 : lubangKini, skor: terbaikSkor };
+    }
+    function hasil() {
+      var v = terbaik || Array.prototype.slice.call(nilai);
+      return { lubang: terbaikSkor % 1000, nilai: v, tidakDiletak: K.filter(function (c) { return v[c.id] < 0; }).map(function (c) { return c.id; }), tiadaDomain: tiadaDomain.map(function (c) { return c.id; }), iter: iter };
+    }
+    return { langkah: langkah, hasil: hasil, selesai: function () { return terbaikSkor === 0; } };
+  }
+
+  /* ---------- fasa 2: penapisan (simulated annealing) ----------
+   * Kos = pertindihan kelas/guru/bilik + subjek berulang sehari + lubang dalam hari kelas + beban guru berlebihan.
+   * Langkah: alih satu blok | tukar dua blok sama panjang (kelas sama) | tukar susunan dua blok bersebelahan. */
+  function Penapis(M, nilaiAwal, pilihan) {
+    pilihan = pilihan || {};
+    var tet = M.tet, D = 5, U0 = minit(tet.mula), UNIT = 5, K = M.kad, nK = K.length;
+    var nU = Math.ceil(((+tet.bil + 2) * (+tet.tempoh || 30) + 120) / UNIT);
+    var rnd = mulberry((pilihan.benih || 7) * 7919);
+    var W = { kelas: 100, guru: 20, bilik: 20, harian: 100, lubang: 60, lewat: 10, panjang: 8, beban: 3 };   // guru/bilik: setiap unit 5 minit
+    for (var kw in (pilihan.w || {})) W[kw] = pilihan.w[kw];
+    var hadGuru = +tet.hadGuruSehari || 0;
+    var cacheU = {};
+    function unitWaktu(ting, p) { var key = ting + ':' + p; if (cacheU[key]) return cacheU[key]; var m = masaWaktu(tet, ting, p); return (cacheU[key] = [Math.max(0, Math.round((m[0] - U0) / UNIT)), Math.round((m[1] - U0) / UNIT)]); }
+    var cacheUK = {};
+    function unitKad(c, p) {     // selang unit masa (digabung merentas tingkatan) bagi kad c bermula waktu p
+      var key = c.id * 100 + p, r = cacheUK[key]; if (r) return r;
+      var sl = [];
+      for (var t = 0; t < c.tings.length; t++) for (var q = p; q < p + c.len; q++) sl.push(unitWaktu(c.tings[t], q));
+      sl.sort(function (a, b) { return a[0] - b[0]; });
+      r = [];
+      sl.forEach(function (x) { var l = r[r.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else r.push([x[0], x[1]]); });
+      return (cacheUK[key] = r);
+    }
+    var hk = {}, nH = 0;
+    K.forEach(function (c) { c.hId = c.harian.map(function (h) { if (!(h in hk)) hk[h] = nH++; return hk[h]; }); });
+    var occK = M.kelas.map(function () { return new Int16Array(D * 20); });
+    var occG = M.guru.map(function () { return new Int16Array(D * nU); });
+    var occR = M.bilik.map(function () { return new Int16Array(D * nU); });
+    var occH = new Int16Array(nH * D);
+    var beban = M.guru.map(function () { return new Int16Array(D); });
+    var nilai = Int32Array.from(nilaiAwal);
+    var kelasKad = M.kelas.map(function () { return []; }), setKad = {};
+    K.forEach(function (c) { c.k.forEach(function (ci) { kelasKad[ci].push(c.id); }); var sg = c.k.slice().sort().join(','); (setKad[sg] = setKad[sg] || []).push(c.id); c.sig = sg; });
+
+    function ubah(c, v, sg) {   // tambah (sg=1) / buang (sg=-1) kad pada nilai v; pulangkan perubahan kos keras
+      var d = (v / 100) | 0, p = v % 100, dk = 0, i, j, u, a, x;
+      for (i = 0; i < c.k.length; i++) { a = occK[c.k[i]]; for (j = p; j < p + c.len; j++) { x = a[d * 20 + j]; dk += W.kelas * ((sg > 0 ? x >= 1 : x >= 2) ? sg : 0); a[d * 20 + j] = x + sg; } }
+      for (i = 0; i < c.hId.length; i++) { x = occH[c.hId[i] * D + d]; dk += W.harian * ((sg > 0 ? x >= 1 : x >= 2) ? sg : 0); occH[c.hId[i] * D + d] = x + sg; }
+      var uk = unitKad(c, p);
+      for (var t = 0; t < uk.length; t++) {
+        var uu = uk[t];
+        for (i = 0; i < c.g.length; i++) { a = occG[c.g[i]]; for (u = uu[0]; u < uu[1]; u++) { x = a[d * nU + u]; dk += W.guru * ((sg > 0 ? x >= 1 : x >= 2) ? sg : 0); a[d * nU + u] = x + sg; } }
+        for (i = 0; i < c.r.length; i++) { a = occR[c.r[i]]; for (u = uu[0]; u < uu[1]; u++) { x = a[d * nU + u]; dk += W.bilik * ((sg > 0 ? x >= 1 : x >= 2) ? sg : 0); a[d * nU + u] = x + sg; } }
+      }
+      if (hadGuru) for (i = 0; i < c.g.length; i++) { var b0 = beban[c.g[i]][d], b1 = b0 + sg * c.len; dk += W.beban * (Math.max(0, b1 - hadGuru) - Math.max(0, b0 - hadGuru)); beban[c.g[i]][d] = b1; }
+      return dk;
+    }
+    function lubangHari(ci, d) {     // lubang di tengah (berat penuh) + mula lewat (berat kecil)
+      var a = occK[ci], akhir = 0, awal = 0, q, n = 0;
+      for (q = 19; q >= 1; q--) if (a[d * 20 + q] > 0) { akhir = q; break; }
+      for (q = 1; q <= akhir; q++) if (a[d * 20 + q] > 0) { awal = q; break; }
+      for (q = awal + 1; q < akhir; q++) if (a[d * 20 + q] === 0) n++;
+      var sas = M.panjang[ci][d], beza = akhir > sas ? akhir - sas : (sas - akhir);    // sasaran panjang hari (seimbang)
+      return n + (awal > 1 ? (awal - 1) * W.lewat / W.lubang : 0) + beza * W.panjang / W.lubang;
+    }
+    function lubangKad(senarai) {   // senarai [kad,hari]...
+      var dilihat = {}, n = 0;
+      for (var i = 0; i < senarai.length; i += 2) { var c = senarai[i], d = senarai[i + 1]; for (var j = 0; j < c.k.length; j++) { var key = c.k[j] * 5 + d; if (dilihat[key]) continue; dilihat[key] = 1; n += lubangHari(c.k[j], d); } }
+      return n * W.lubang;
+    }
+    // keadaan awal: kad belum diletak → nilai rawak
+    var kos = 0;
+    K.forEach(function (c) { if (nilai[c.id] < 0 && c.dom.length) nilai[c.id] = c.dom[(rnd() * c.dom.length) | 0]; if (nilai[c.id] >= 0) kos += ubah(c, nilai[c.id], 1); });
+    for (var ci = 0; ci < M.kelas.length; ci++) for (var d0 = 0; d0 < D; d0++) kos += W.lubang * lubangHari(ci, d0);
+    var terbaik = Int32Array.from(nilai), kosTerbaik = kos, iter = 0;
+    var T0 = pilihan.suhu || 80, Tmin = 0.5, kitar = pilihan.kitar || 8000000, T = T0;
+    var sejuk = Math.pow(Tmin / T0, 1 / kitar);
+
+    function cubaAlih(c, v2) {
+      var v1 = nilai[c.id]; if (v1 === v2) return false;
+      var hl = [c, (v1 / 100) | 0, c, (v2 / 100) | 0], l0 = lubangKad(hl);
+      var dk = ubah(c, v1, -1) + ubah(c, v2, 1), l1 = lubangKad(hl), delta = dk + l1 - l0;
+      if (delta <= 0 || rnd() < Math.exp(-delta / T)) { nilai[c.id] = v2; kos += delta; return true; }
+      ubah(c, v2, -1); ubah(c, v1, 1); return false;
+    }
+    function cubaTukar(a, va2, b, vb2) {
+      var va1 = nilai[a.id], vb1 = nilai[b.id];
+      var hl = [a, (va1 / 100) | 0, a, (va2 / 100) | 0, b, (vb1 / 100) | 0, b, (vb2 / 100) | 0], l0 = lubangKad(hl);
+      var dk = ubah(a, va1, -1) + ubah(b, vb1, -1) + ubah(a, va2, 1) + ubah(b, vb2, 1), l1 = lubangKad(hl), delta = dk + l1 - l0;
+      if (delta <= 0 || rnd() < Math.exp(-delta / T)) { nilai[a.id] = va2; nilai[b.id] = vb2; kos += delta; return true; }
+      ubah(a, va2, -1); ubah(b, vb2, -1); ubah(a, va1, 1); ubah(b, vb1, 1); return false;
+    }
+    var bolehGerak = K.filter(function (c) { return !c.tetap && c.dom.length > 1; });
+    function buruk(c) {            // kad ini terlibat dalam pertindihan / berada pada hari kelas yang berlubang?
+      var v = nilai[c.id], d = (v / 100) | 0, p = v % 100, i, j, u;
+      for (i = 0; i < c.k.length; i++) { var a = occK[c.k[i]]; for (j = p; j < p + c.len; j++) if (a[d * 20 + j] > 1) return true; if (lubangHari(c.k[i], d) >= 1) return true; }
+      for (i = 0; i < c.hId.length; i++) if (occH[c.hId[i] * D + d] > 1) return true;
+      var uk = unitKad(c, p);
+      for (var t = 0; t < uk.length; t++) { var uu = uk[t];
+        for (i = 0; i < c.g.length; i++) { var ag = occG[c.g[i]]; for (u = uu[0]; u < uu[1]; u++) if (ag[d * nU + u] > 1) return true; } }
+      return false;
+    }
+    function pilihKad() {
+      for (var z = 0; z < 6; z++) { var c = bolehGerak[(rnd() * bolehGerak.length) | 0]; if (buruk(c)) return c; }
+      return bolehGerak[(rnd() * bolehGerak.length) | 0];
+    }
+    // langkah khas: anjak blok selepas lubang ke kiri (atau blok sebelum lubang ke kanan)
+    var nKl = M.kelas.length;
+    function baikiLubang() {
+      for (var z = 0; z < 8; z++) {
+        var ci = (rnd() * nKl) | 0, d = (rnd() * D) | 0, a = occK[ci], q, awal = 0, akhir = 0;
+        for (q = 1; q < 20; q++) if (a[d * 20 + q] > 0) { if (!awal) awal = q; akhir = q; }
+        for (q = awal + 1; q < akhir; q++) if (a[d * 20 + q] === 0) break;
+        if (q >= akhir) continue;
+        var h = q, e = q; while (e < akhir && a[d * 20 + e] === 0) e++;    // lubang [h, e)
+        var calon = [];
+        kelasKad[ci].forEach(function (id) { var v = nilai[id]; if (((v / 100) | 0) !== d) return; var p = v % 100; if (p === e || p + K[id].len === h) calon.push(id); });
+        if (!calon.length) continue;
+        var c = K[calon[(rnd() * calon.length) | 0]]; if (c.tetap) continue;
+        var p0 = nilai[c.id] % 100, v2 = d * 100 + (p0 === e ? h : p0 + (e - h));
+        if (c.dom.indexOf(v2) >= 0) { cubaAlih(c, v2); return true; }
+      }
+      return false;
+    }
+    /* LNS: susun semula semua blok pada hari d bagi kelompok kelas yang berkait (DFS kronologi, tanpa lubang) */
+    var tetH = tet.hadHari.map(function (x) { return Math.min(+x, +tet.bil); });
+    var STAT = { cuba: 0, ok: 0, nod: 0, saiz: 0 };
+    function guruBebas(c, p, d) {
+      var uk = unitKad(c, p), i, t, u;
+      for (t = 0; t < uk.length; t++) {
+        for (i = 0; i < c.g.length; i++) { var a = occG[c.g[i]]; for (u = uk[t][0]; u < uk[t][1]; u++) if (a[d * nU + u]) return false; }
+        for (i = 0; i < c.r.length; i++) { var b = occR[c.r[i]]; for (u = uk[t][0]; u < uk[t][1]; u++) if (b[d * nU + u]) return false; }
+      }
+      return true;
+    }
+    function susunHari(ci0, d, hadNod) {
+      // kelompok (ci0 = -1 → semua kelas)
+      var kel = {}, kad = {}, baru = ci0 < 0 ? M.kelas.map(function (_, i) { return i; }) : [ci0];
+      baru.forEach(function (x) { kel[x] = 1; });
+      while (baru.length) {
+        var ci = baru.pop();
+        kelasKad[ci].forEach(function (id) { if (kad[id] || ((nilai[id] / 100) | 0) !== d) return; kad[id] = 1;
+          if (!K[id].tetap) K[id].k.forEach(function (x) { if (!kel[x]) { kel[x] = 1; baru.push(x); } }); });
+      }
+      var senarai = Object.keys(kad).map(Number), kls = Object.keys(kel).map(Number);
+      var lama = senarai.map(function (id) { return nilai[id]; });
+      var l0 = 0; kls.forEach(function (ci) { l0 += lubangHari(ci, d); });
+      var dk = 0;
+      senarai.forEach(function (id) { if (!K[id].tetap) dk += ubah(K[id], nilai[id], -1); });
+      var front = {}, sisa = {};
+      kls.forEach(function (ci) { front[ci] = 1; sisa[ci] = 0; });
+      senarai.forEach(function (id) { if (K[id].tetap) { K[id].k.forEach(function (ci) { if (kel[ci]) front[ci] = Math.max(front[ci], (nilai[id] % 100) + K[id].len); }); } else K[id].k.forEach(function (ci) { sisa[ci]++; }); });
+      var bebas = senarai.filter(function (id) { return !K[id].tetap; });
+      var guna = {}, nod = 0, jalan = [];
+      // susunan rawak calon
+      bebas.sort(function () { return rnd() - 0.5; });
+      var lewatOk = pilihan.tanpaLewat ? 0 : 1, langkau = {};
+      function calonKelas(ci, p) {
+        var out = [];
+        for (var j = 0; j < bebas.length; j++) {
+          var id = bebas[j]; if (guna[id]) continue;
+          var c = K[id]; if (c.k.indexOf(ci) < 0) continue;
+          var ok = true;
+          for (var x = 0; x < c.k.length; x++) if (front[c.k[x]] !== p) { ok = false; break; }
+          if (ok && c.dom.indexOf(d * 100 + p) >= 0 && guruBebas(c, p, d)) out.push(id);
+        }
+        return out;
+      }
+      function dfs(baki) {
+        if (!baki) return true;
+        if (++nod > hadNod) return false;
+        // MRV: antara kelas pada front paling awal, pilih yang paling sedikit calon
+        var pm = 99, i, ci;
+        for (i = 0; i < kls.length; i++) { ci = kls[i]; if (sisa[ci] > 0 && front[ci] < pm) pm = front[ci]; }
+        var pilihC = -1, pilihL = null;
+        for (i = 0; i < kls.length; i++) {
+          ci = kls[i]; if (sisa[ci] <= 0 || front[ci] !== pm) continue;
+          var L = calonKelas(ci, pm);
+          if (!L.length && !(pm === 1 && lewatOk && !langkau[ci])) return false;
+          if (pilihC < 0 || L.length < pilihL.length) { pilihC = ci; pilihL = L; }
+        }
+        var p = pm;
+        for (i = pilihL.length - 1; i > 0; i--) { var r = (rnd() * (i + 1)) | 0, t = pilihL[i]; pilihL[i] = pilihL[r]; pilihL[r] = t; }
+        for (var j = 0; j < pilihL.length; j++) {
+          var id = pilihL[j], c = K[id];
+          guna[id] = 1; ubah(c, d * 100 + p, 1); nilai[id] = d * 100 + p;
+          for (i = 0; i < c.k.length; i++) { front[c.k[i]] += c.len; sisa[c.k[i]]--; }
+          if (dfs(baki - 1)) return true;
+          for (i = 0; i < c.k.length; i++) { front[c.k[i]] -= c.len; sisa[c.k[i]]++; }
+          ubah(c, d * 100 + p, -1); guna[id] = 0;
+          if (nod > hadNod) return false;
+        }
+        if (p === 1 && lewatOk && !langkau[pilihC]) {      // pilihan terakhir: kelas mula waktu 2
+          langkau[pilihC] = 1; front[pilihC] = 2;
+          if (dfs(baki)) return true;
+          langkau[pilihC] = 0; front[pilihC] = 1;
+        }
+        return false;
+      }
+      var berjaya = dfs(bebas.length);
+      STAT.cuba++; if (berjaya) STAT.ok++; STAT.nod += nod; STAT.saiz += bebas.length;
+      if (berjaya) {
+        var dk2 = 0, l1 = 0;
+        // kos baharu: kira semula sumbangan (ubah sudah ditambah semasa DFS) – anggar melalui buang & tambah semula
+        bebas.forEach(function (id) { dk2 += ubah(K[id], nilai[id], -1); });
+        var dkTambah = 0; bebas.forEach(function (id) { dkTambah += ubah(K[id], nilai[id], 1); });
+        kls.forEach(function (ci) { l1 += lubangHari(ci, d); });
+        var delta = dk + dkTambah + (l1 - l0) * W.lubang;
+        kos += delta;
+        return true;
+      }
+      // gagal → pulihkan
+      bebas.forEach(function (id) { if (guna[id]) ubah(K[id], nilai[id], -1); });
+      senarai.forEach(function (id, i) { nilai[id] = lama[i]; if (!K[id].tetap) ubah(K[id], lama[i], 1); });
+      return false;
+    }
+    function pulih(snap, kosSnap) {
+      for (var z = 0; z < nK; z++) if (nilai[z] !== snap[z]) { var cz = K[z]; if (nilai[z] >= 0) ubah(cz, nilai[z], -1); if (snap[z] >= 0) ubah(cz, snap[z], 1); nilai[z] = snap[z]; }
+      kos = kosSnap;
+    }
+    function lnsIsu() {
+      for (var z = 0; z < 20; z++) {
+        var c = pilihKad(); if (!buruk(c)) continue;
+        var d = (nilai[c.id] / 100) | 0, ci = c.k.length ? c.k[(rnd() * c.k.length) | 0] : -1;
+        if (ci < 0) continue;
+        var jenisL = rnd();
+        if (jenisL < 0.35) return susunHari(ci, d, 4000);
+        if (jenisL < 0.7) {
+          // tukar hari dua blok kelas ci (hari d ↔ hari lain), kemudian susun semula kedua-dua hari
+          var di = kelasKad[ci].filter(function (id) { return !K[id].tetap && ((nilai[id] / 100) | 0) === d; });
+          var lain = kelasKad[ci].filter(function (id) { return !K[id].tetap && ((nilai[id] / 100) | 0) !== d; });
+          if (!di.length || !lain.length) continue;
+          var a = K[di[(rnd() * di.length) | 0]], b = K[lain[(rnd() * lain.length) | 0]], db = (nilai[b.id] / 100) | 0;
+          var va = a.dom.filter(function (v) { return ((v / 100) | 0) === db; }), vb = b.dom.filter(function (v) { return ((v / 100) | 0) === d; });
+          if (!va.length || !vb.length) continue;
+          var snapT = Int32Array.from(nilai), kosT = kos;
+          ubah(a, nilai[a.id], -1); ubah(b, nilai[b.id], -1);
+          nilai[a.id] = va[va.length - 1]; nilai[b.id] = vb[vb.length - 1]; ubah(a, nilai[a.id], 1); ubah(b, nilai[b.id], 1);
+          var okT = susunHari(ci, d, 4000) && susunHari(ci, db, 4000);
+          if (!okT) { pulih(snapT, kosT); return false; }
+          kos = kiraKosPenuh();
+          return true;
+        }
+        // pindah satu blok kelas ci dari hari d ke hari lain, kemudian susun semula kedua-dua hari
+        var pada = kelasKad[ci].filter(function (id) { return !K[id].tetap && ((nilai[id] / 100) | 0) === d; });
+        if (!pada.length) continue;
+        var x = K[pada[(rnd() * pada.length) | 0]], hari = [], h;
+        for (h = 0; h < D; h++) if (h !== d && x.dom.some(function (v) { return ((v / 100) | 0) === h; })) hari.push(h);
+        if (!hari.length) continue;
+        var beban2 = function (h) { var n = 0; for (var q = 1; q < 20; q++) if (occK[ci][h * 20 + q] > 0) n++; return n - (x.dom.filter(function (v) { return ((v / 100) | 0) === h; }).length ? 0 : 99); };
+        hari.sort(function (a, b) { return beban2(a) - beban2(b) + (rnd() - 0.5) * 3; });
+        var d2 = hari[0], vs = x.dom.filter(function (v) { return ((v / 100) | 0) === d2; });
+        var snap = Int32Array.from(nilai), kosSnap = kos;
+        var dk = ubah(x, nilai[x.id], -1) + ubah(x, vs[vs.length - 1], 1); nilai[x.id] = vs[vs.length - 1];
+        kos += dk;
+        var ok = susunHari(ci, d, 4000) && susunHari(x.k[0], d2, 4000);
+        if (!ok) { pulih(snap, kosSnap); return false; }
+        kos = kiraKosPenuh();
+        return true;
+      }
+      return false;
+    }
+    function kiraKosPenuh() {   // kira semula kos daripada awal (digunakan selepas langkah besar)
+      for (var z = 0; z < nK; z++) if (nilai[z] >= 0) ubah(K[z], nilai[z], -1);
+      var k = 0;
+      for (z = 0; z < nK; z++) if (nilai[z] >= 0) k += ubah(K[z], nilai[z], 1);
+      for (var ci = 0; ci < M.kelas.length; ci++) for (var d0 = 0; d0 < D; d0++) k += W.lubang * lubangHari(ci, d0);
+      return k;
+    }
+    function langkah(n) {
+      for (var s = 0; s < n && kosTerbaik > 0; s++) {
+        if ((iter & 4095) === 0 && lnsIsu() && kos < kosTerbaik) { kosTerbaik = kos; terbaik = Int32Array.from(nilai); }
+        iter++;
+        if (rnd() < 0.15 && baikiLubang()) continue;
+        var c = rnd() < 0.7 ? pilihKad() : bolehGerak[(rnd() * bolehGerak.length) | 0], r = rnd();
+        if (r < 0.45 || !c.k.length) {
+          cubaAlih(c, c.dom[(rnd() * c.dom.length) | 0]);
+        } else {
+          // pasangan dalam kelas yang sama
+          var ci = c.k[(rnd() * c.k.length) | 0], senarai = (c.k.length > 1 && rnd() < 0.6 && setKad[c.sig].length > 1) ? setKad[c.sig] : kelasKad[ci], b = K[senarai[(rnd() * senarai.length) | 0]];
+          if (b === c || b.tetap) continue;
+          var va = nilai[c.id], vb = nilai[b.id], da = (va / 100) | 0, pa = va % 100, db = (vb / 100) | 0, pb = vb % 100, va2, vb2;
+          if (b.len === c.len) { va2 = vb; vb2 = va; }
+          else if (da === db && pa + c.len === pb) { vb2 = da * 100 + pa; va2 = da * 100 + pa + b.len; }      // c terus diikuti b → tukar susunan
+          else if (da === db && pb + b.len === pa) { va2 = db * 100 + pb; vb2 = db * 100 + pb + c.len; }
+          else { cubaAlih(c, c.dom[(rnd() * c.dom.length) | 0]); continue; }
+          if (c.dom.indexOf(va2) < 0 || b.dom.indexOf(vb2) < 0) continue;
+          cubaTukar(c, va2, b, vb2);
+        }
+        if (kos < kosTerbaik) { kosTerbaik = kos; terbaik = Int32Array.from(nilai); }
+        T *= sejuk;
+        if (T < Tmin) {                       // satu kitaran tamat → mula semula daripada penyelesaian terbaik
+          T = T0 * (0.3 + 0.7 * rnd());
+          for (var z = 0; z < nK; z++) if (nilai[z] !== terbaik[z]) { var cz = K[z]; ubah(cz, nilai[z], -1); ubah(cz, terbaik[z], 1); nilai[z] = terbaik[z]; }
+          kos = kosTerbaik;
+        }
+      }
+      return { iter: iter, kos: kos, kosTerbaik: kosTerbaik, suhu: T };
+    }
+    function keras() {      // ringkasan isu keras keadaan semasa
+      var kel = 0, gr = 0, hr = 0, lb = 0, i, x, upw = Math.max(1, Math.round((+tet.tempoh || 30) / UNIT));
+      occK.forEach(function (a) { for (i = 0; i < a.length; i++) if (a[i] > 1) kel += a[i] - 1; });
+      occG.forEach(function (a) { for (i = 0; i < a.length; i++) if (a[i] > 1) gr += a[i] - 1; });
+      occR.forEach(function (a) { for (i = 0; i < a.length; i++) if (a[i] > 1) gr += a[i] - 1; });
+      for (i = 0; i < occH.length; i++) if (occH[i] > 1) hr += occH[i] - 1;
+      for (var ci = 0; ci < M.kelas.length; ci++) for (var d = 0; d < D; d++) {
+        var a = occK[ci], aw = 0, ak = 0, q;
+        for (q = 1; q < 20; q++) if (a[d * 20 + q] > 0) { if (!aw) aw = q; ak = q; }
+        for (q = aw + 1; q < ak; q++) if (a[d * 20 + q] === 0) lb++;
+      }
+      gr = Math.ceil(gr / upw);
+      var t = []; if (kel) t.push(kel + ' kelas bertindih'); if (gr) t.push(gr + ' guru/bilik bertindih'); if (hr) t.push(hr + ' subjek berulang'); if (lb) t.push(lb + ' waktu kosong');
+      return { n: kel + gr + hr + lb, teks: t.join(', ') };
+    }
+    /* fasa gilap: mula daripada penyelesaian terbaik, hanya LNS (diterima jika tidak lebih buruk) */
+    function gilap(n) {
+      if (!kosTerbaik) return { kosTerbaik: 0 };
+      pulih(terbaik, kosTerbaik);
+      for (var z = 0; z < n; z++) {
+        var snap = Int32Array.from(nilai), k0 = kos;
+        if (!lnsIsu()) continue;
+        var k1 = kiraKosPenuh(); kos = k1;
+        if (k1 <= k0) { if (k1 < kosTerbaik) { kosTerbaik = k1; terbaik = Int32Array.from(nilai); } }
+        else pulih(snap, k0);
+        if (!kosTerbaik) break;
+      }
+      return { kosTerbaik: kosTerbaik, iter: iter };
+    }
+    return { STAT: STAT, susunHari: susunHari, kiraKosPenuh: kiraKosPenuh, nilai: function () { return nilai; }, langkah: langkah, gilap: gilap, keras: keras, hasil: function () { return Array.prototype.slice.call(terbaik); }, kos: function () { return kosTerbaik; } };
+  }
+
+  /* ---------- Pelari: gabungan fasa 1 (IFS) + fasa 2 (SA + LNS), dijalankan sedikit demi sedikit ---------- */
+  function Pelari(M, o) {
+    o = o || {};
+    var benihKini = o.benih || 1, tMula = Date.now(), tFasa1 = Date.now(), bilMula = 0;
+    var t0 = Date.now(), masa = o.masa || 180000, fasa = 1, S = null, P = null, terakhirSemak = 0, isuTerbaik = Infinity, nilaiTerbaik = null, masaSifar = 0, kitaran = 0;
+    S = Penyelesai(M, { benih: o.benih, longgar: o.longgar === undefined ? 2 : o.longgar });      // juga menetapkan domain setiap kad
+    if (o.mulaNilai) { fasa = 2; P = Penapis(M, o.mulaNilai, { benih: o.benih }); }
+    function rekod(nilai) {
+      var isu = semak(M, nilai), n = isu.length;
+      if (n < isuTerbaik || (n === isuTerbaik && n === 0)) { isuTerbaik = n; nilaiTerbaik = nilai.slice(); }
+      return isu;
+    }
+    function langkah(ms) {
+      var mula = Date.now(), info = {};
+      if (fasa === 1) {
+        var r;
+        while (Date.now() - mula < ms) { r = S.langkah(200); if (!r.skor) break; }
+        info.teks = 'Menyusun blok… ' + r.belum + ' blok belum diletak';
+        info.peratus = 25 * (1 - r.belum / Math.max(1, M.kad.length));
+        if (!r.skor) { var isu = rekod(S.hasil().nilai); if (!isu.length) return selesai(); }
+        if (Date.now() - tFasa1 > (o.masaFasa1 || 5000) || !r.skor) { fasa = 2; P = Penapis(M, S.hasil().nilai, { benih: benihKini }); }
+      } else {
+        while (Date.now() - mula < ms) P.langkah(4000);
+        if (Date.now() - terakhirSemak > 700) {
+          terakhirSemak = Date.now(); kitaran++;
+          if (kitaran % 6 === 0) P.gilap(20);
+          var isu2 = rekod(P.hasil());
+          if (!isu2.length && !masaSifar) masaSifar = Date.now();
+        }
+        var k = P.keras();
+        info.teks = isuTerbaik === 0 ? 'Tiada pertindihan ✓ – memperhalusi…' : 'Menapis jadual… ' + (isuTerbaik < Infinity ? isuTerbaik + ' isu tinggal' : k.n + ' isu') + (bilMula ? ' (cubaan ' + (bilMula + 1) + ')' : '');
+        info.peratus = 25 + 75 * Math.min(1, (Date.now() - t0) / masa);
+      }
+      // tersangkut? mula semula dengan benih baharu (hasil terbaik setakat ini tetap disimpan)
+      if (fasa === 2 && isuTerbaik > 0 && !o.mulaNilai && Date.now() - tMula > (o.mulaSemula || 45000)) {
+        benihKini += 104729; tMula = Date.now(); bilMula++;
+        S = Penyelesai(M, { benih: benihKini, longgar: o.longgar === undefined ? 2 : o.longgar }); P = null; fasa = 1; tFasa1 = Date.now();
+      }
+      info.isu = isuTerbaik; info.saat = Math.round((Date.now() - t0) / 1000);
+      if (Date.now() - t0 > masa || (masaSifar && Date.now() - masaSifar > (o.masaGilap || 6000))) return selesai();
+      return info;
+    }
+    function selesai() {
+      if (!nilaiTerbaik) rekod(P ? P.hasil() : S.hasil().nilai);
+      if (P) { var akhir = P.hasil(), ia = semak(M, akhir); if (ia.length <= isuTerbaik) { isuTerbaik = ia.length; nilaiTerbaik = akhir; } }
+      return { selesai: true, nilai: nilaiTerbaik, isu: isuTerbaik, teks: isuTerbaik ? isuTerbaik + ' isu' : 'Siap', peratus: 100, saat: Math.round((Date.now() - t0) / 1000) };
+    }
+    return { langkah: langkah, selesai: selesai };
+  }
+
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* ---------- semak keputusan (bebas daripada penyelesai) ---------- */
+  function semak(M, nilai) {
+    var tet = M.tet, isu = [], nota = [], guruMasa = {}, kelasSlot = {}, bilikMasa = {};
+    M.kad.forEach(function (c) {
+      var v = nilai[c.id];
+      if (v < 0 || v === undefined) {
+        var b0 = M.baris[c.baris[0]] || {};
+        isu.push('Blok ' + c.len + ' waktu ' + (b0.subjek || '') + ' ' + (c.k.map(function (ci) { return M.kelas[ci]; }).join('/') || (b0.guru || []).join(', ')) + ' tidak dapat diletakkan');
+        return;
+      }
+      var d = Math.floor(v / 100), p = v % 100;
+      var tings = c.k.length ? c.k.map(function (ci) { return parseInt(M.kelas[ci], 10); }) : [parseInt(M.kelas[0], 10)];
+      c.k.forEach(function (ci) {
+        if (p + c.len - 1 > Math.min(+tet.hadHari[d], +tet.bil)) isu.push('Kelas ' + M.kelas[ci] + ' melebihi had waktu ' + HARI[d]);
+        for (var q = p; q < p + c.len; q++) { var key = ci + ':' + d + ':' + q; if (kelasSlot[key] !== undefined) isu.push('Kelas ' + M.kelas[ci] + ' bertindih ' + HARI[d] + ' waktu ' + q); kelasSlot[key] = c.id; }
+      });
+      [c.g, c.r].forEach(function (senarai, jenis) {
+        senarai.forEach(function (gi) {
+          tings.forEach(function (t) {
+            for (var q = p; q < p + c.len; q++) {
+              var m = masaWaktu(tet, t, q), simpan = jenis ? bilikMasa : guruMasa;
+              var k = gi + ':' + d; simpan[k] = simpan[k] || [];
+              simpan[k].forEach(function (s) { if (s.id !== c.id && s.a < m[1] && m[0] < s.b) isu.push((jenis ? 'Bilik ' + M.bilik[gi] : 'Guru ' + M.guru[gi]) + ' bertindih ' + HARI[d] + ' ' + jam(m[0])); });
+              simpan[k].push({ id: c.id, a: m[0], b: m[1] });
+            }
+          });
+        });
+      });
+    });
+    // kelas mesti penuh tanpa ruang kosong
+    M.kelas.forEach(function (k, ci) {
+      for (var d = 0; d < 5; d++) {
+        var akhir = 0, awal = 0, q; for (q = 1; q <= 19; q++) if (kelasSlot[ci + ':' + d + ':' + q] !== undefined) { akhir = q; if (!awal) awal = q; }
+        for (q = awal + 1; q <= akhir; q++) if (kelasSlot[ci + ':' + d + ':' + q] === undefined) isu.push('Kelas ' + k + ' ada waktu kosong ' + HARI[d] + ' waktu ' + q);
+        if (awal > 1) nota.push('Kelas ' + k + ' mula waktu ' + awal + ' pada hari ' + HARI[d]);
+      }
+    });
+    isu.nota = nota;
+    return isu;
+  }
+
+  /* ---------- kad yang terlibat dalam pertindihan (untuk sorotan merah semasa suntingan manual) ---------- */
+  function konflikKad(M, nilai) {
+    var tet = M.tet, buruk = {}, kelasSlot = {}, guruMasa = {}, harian = {};
+    M.kad.forEach(function (c) {
+      var v = nilai[c.id]; if (v < 0) return;
+      var d = Math.floor(v / 100), p = v % 100;
+      c.k.forEach(function (ci) { for (var q = p; q < p + c.len; q++) { var k = ci + ':' + d + ':' + q; (kelasSlot[k] = kelasSlot[k] || []).push(c.id); } });
+      (c.harian || []).forEach(function (h) { var k = h + '|' + d; (harian[k] = harian[k] || []).push(c.id); });
+      var tings = c.k.length ? c.k.map(function (ci) { return parseInt(M.kelas[ci], 10); }) : [parseInt(M.kelas[0], 10)];
+      c.g.forEach(function (g) {
+        tings.forEach(function (t) { for (var q = p; q < p + c.len; q++) { var m = masaWaktu(tet, t, q), k = g + ':' + d; (guruMasa[k] = guruMasa[k] || []).push([m[0], m[1], c.id]); } });
+      });
+    });
+    function tanda(a) { if (a.length > 1) a.forEach(function (id) { buruk[id] = 1; }); }
+    Object.keys(kelasSlot).forEach(function (k) { var a = kelasSlot[k].filter(function (x, i, s) { return s.indexOf(x) === i; }); tanda(a); });
+    Object.keys(harian).forEach(function (k) { tanda(harian[k]); });
+    Object.keys(guruMasa).forEach(function (k) {
+      var a = guruMasa[k];
+      for (var i = 0; i < a.length; i++) for (var j = i + 1; j < a.length; j++) if (a[i][2] !== a[j][2] && a[i][0] < a[j][1] && a[j][0] < a[i][1]) { buruk[a[i][2]] = 1; buruk[a[j][2]] = 1; }
+    });
+    return buruk;
+  }
+
+  return { HARI: HARI, bina: bina, konflikKad: konflikKad, Penyelesai: Penyelesai, Penapis: Penapis, Pelari: Pelari, semak: semak, masaWaktu: masaWaktu, lajur: lajur, jam: jam, minit: minit, pecahBlok: pecahBlok, normKelas: normKelas, kunciNama: kunciNama };
+})();
+if (typeof module !== 'undefined') module.exports = JE;
+</script>

@@ -1,0 +1,547 @@
+<script>
+/* =====================================================================
+ * EZDTHO · Dokumen Lawatan – ENJIN (logik tulen, boleh diuji dalam Node)
+ *   ekstrakKertas(teks)    : kertas kerja → medan program (peraturan + regex)
+ *   bacaSenarai(aoa)       : senarai nama (baris Excel/CSV) → guru & murid
+ *   normIC / tekaJantina / cadangKategori / kewangan / semak / dokumenBerkenaan
+ *   isiDocx(...)           : isi templat DOCX (contoh_siap) → Uint8Array
+ * ===================================================================== */
+var LW = (function () {
+  var BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  var HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+  var KATEGORI = ['Dalam Daerah', 'Antara Daerah', 'Antara Negeri', 'Luar Negara'];
+  var SEKOLAH = { nama: 'SMK Desa Tun Hussein Onn', namaBesar: 'SMK DESA TUN HUSSEIN ONN', kod: 'WEA0226', tel: '03-4143 6806',
+    alamat: 'Perumahan Tentera, Jalan Jelatek, Keramat, 54200 Kuala Lumpur', emel: 'wea0226@moe.edu.my', negeri: 'Kuala Lumpur', ppd: 'Keramat' };
+
+  /* ---------- tarikh ---------- */
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dariIso(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function tPanjang(s) { var d = dariIso(s); return d ? d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear() : ''; }
+  function tTitik(s) { var d = dariIso(s); return d ? ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear() : ''; }
+  function hariDari(s) { var d = dariIso(s); return d ? HARI[d.getDay()] : ''; }
+  function bacaTarikh(t) {     // "30 November 2026" / "30.11.2026" / "30/11/2026"
+    var m = String(t).match(/(\d{1,2})\s+(Januari|Februari|Mac|April|Mei|Jun|Julai|Ogos|September|Oktober|November|Disember)\s+(\d{4})/i);
+    if (m) return iso(new Date(+m[3], BULAN.findIndex(function (b) { return b.toLowerCase() === m[2].toLowerCase(); }), +m[1]));
+    m = String(t).match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);
+    return m ? iso(new Date(+m[3], +m[2] - 1, +m[1])) : '';
+  }
+  function bezaHari(a, b) { var x = dariIso(a), y = dariIso(b); return x && y ? Math.round((y - x) / 864e5) : null; }
+
+  /* ---------- IC, nama, jantina ---------- */
+  function normIC(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (/e\+?\d+$/i.test(s)) s = Number(s).toFixed(0);               // nilai Excel saintifik
+    var d = s.replace(/\D/g, '');
+    if (!d) return { ic: '', sah: false, asal: s };
+    if (d.length < 12 && d.length >= 9 && !/[-\s]/.test(s)) d = ('000000000000' + d).slice(-12);   // sifar hadapan hilang (Excel)
+    if (d.length !== 12) return { ic: s, sah: false, asal: s };
+    var ok = +d.substr(2, 2) >= 1 && +d.substr(2, 2) <= 12 && +d.substr(4, 2) >= 1 && +d.substr(4, 2) <= 31;
+    return { ic: d.substr(0, 6) + '-' + d.substr(6, 2) + '-' + d.substr(8, 4), sah: ok, asal: s };
+  }
+  function normNama(n) { return String(n || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+  function tekaJantina(nama, ic) {
+    var n = ' ' + normNama(nama) + ' ';
+    if (/ (BINTI|BTE|BT\.?|A\/P|AP) /.test(n)) return 'PEREMPUAN';
+    if (/ (BIN|B\.|A\/L|AL) /.test(n)) return 'LELAKI';
+    var d = String(ic || '').replace(/\D/g, '');
+    if (d.length === 12) return +d[11] % 2 ? 'LELAKI' : 'PEREMPUAN';
+    return '';
+  }
+  function normKelas(k) {
+    var s = String(k || '').trim().toUpperCase().replace(/^(TING(KATAN)?\.?|T)\s*/, '');
+    var m = s.match(/^(\d)\s*([A-Z].*)$/); return m ? m[1] + ' ' + m[2].replace(/\s+/g, ' ') : s;
+  }
+
+  /* ---------- senarai nama (baris Excel/CSV/jadual DOCX) ---------- */
+  function bacaSenarai(aoa) {
+    var out = { guru: [], murid: [], amaran: [] }, bah = null, lajur = null;
+    function jenisLajur(h) {
+      var L = {}; h.forEach(function (c, i) {
+        var t = String(c || '').toUpperCase().replace(/\s+/g, ' ').trim();
+        if (/^BIL/.test(t)) L.bil = i;
+        else if (/NAMA/.test(t) && L.nama === undefined) L.nama = i;
+        else if (/(K\.?P|KAD PENGENALAN|\bIC\b|MYKID|SIJIL)/.test(t)) L.ic = i;
+        else if (/(KELAS|TINGKATAN)/.test(t)) L.kelas = i;
+        else if (/JANTINA/.test(t)) L.jantina = i;
+        else if (/ALAMAT/.test(t)) L.alamat = i;
+        else if (/(TEL|PHONE|H\/P)/.test(t)) L.tel = i;
+        else if (/(JAWATAN|GRED)/.test(t)) L.jawatan = i;
+      });
+      return L.nama !== undefined ? L : null;
+    }
+    aoa.forEach(function (r) {
+      var sel = r.map(function (c) { return c == null ? '' : String(c).trim(); }), isi = sel.filter(Boolean);
+      if (!isi.length) return;
+      var gab = isi.join(' ').toUpperCase();
+      // tajuk bahagian
+      if (isi.length <= 2 && /GURU/.test(gab) && !/^\d/.test(isi[0])) { bah = 'guru'; lajur = null; return; }
+      if (isi.length <= 2 && /(MURID|PELAJAR|PESERTA)/.test(gab) && !/^\d/.test(isi[0])) { bah = 'murid'; lajur = null; return; }
+      var L = jenisLajur(sel);
+      if (L && isi.length >= 2 && !/^\d+$/.test(isi[0])) { lajur = L; if (!bah) bah = L.kelas !== undefined ? 'murid' : 'guru'; return; }
+      if (!lajur || !bah) return;
+      var nama = normNama(sel[lajur.nama]); if (!nama || /^(JUMLAH|DISEDIAKAN)/.test(nama)) return;
+      var icR = lajur.ic !== undefined ? r[lajur.ic] : '', ic = normIC(icR);
+      var o = { nama: nama, ic: ic.ic, icSah: ic.sah, jantina: lajur.jantina !== undefined && sel[lajur.jantina] ? (/^P/i.test(sel[lajur.jantina]) ? 'PEREMPUAN' : 'LELAKI') : tekaJantina(nama, ic.ic) };
+      if (bah === 'guru') { o.jawatan = lajur.jawatan !== undefined ? sel[lajur.jawatan] : 'Guru Pengiring'; o.tel = lajur.tel !== undefined ? sel[lajur.tel] : ''; out.guru.push(o); }
+      else { o.kelas = lajur.kelas !== undefined ? normKelas(sel[lajur.kelas]) : ''; o.alamat = lajur.alamat !== undefined ? sel[lajur.alamat] : ''; o.tel = lajur.tel !== undefined ? sel[lajur.tel] : ''; out.murid.push(o); }
+    });
+    if (!out.guru.length && !out.murid.length) out.amaran.push('Tiada baris nama dikesan – pastikan ada lajur "NAMA".');
+    return out;
+  }
+
+  /* ---------- kertas kerja (teks) ---------- */
+  function ekstrakKertas(teks) {
+    var t = String(teks || '').replace(/\r/g, ''), baris = t.split('\n').map(function (s) { return s.replace(/\s+/g, ' ').trim(); });
+    var o = { program: {}, kewangan: {}, keyakinan: {} };
+    function nilaiLabel(label) {          // "Label : nilai" (boleh merentas baris sehingga label seterusnya)
+      for (var i = 0; i < baris.length; i++) {
+        var m = baris[i].match(new RegExp('^(?:' + label + ')\\s*:\\s*(.*)$', 'i'));
+        if (m) {
+          var v = [m[1]];
+          for (var j = i + 1; j < baris.length && j < i + 8; j++) { if (!baris[j] || /^[A-Z][A-Za-z\/ ]{1,30}\s*:/.test(baris[j]) || /^\d+\.\d/.test(baris[j])) break; v.push(baris[j]); }
+          return v.join(' ').replace(/\s+/g, ' ').trim();
+        }
+      }
+      return '';
+    }
+    // penganjur: baris huruf besar di atas "KERTAS KERJA"
+    var iKK = baris.findIndex(function (b) { return /^KERTAS (KERJA|CADANGAN)/i.test(b); });
+    if (iKK > 0) { o.program.penganjur = baris.slice(0, iKK).filter(Boolean).join(' ').replace(/\s+/g, ' '); o.keyakinan.penganjur = 1; }
+    var prog = nilaiLabel('Program|Nama Program');
+    if (!prog && iKK >= 0) prog = baris.slice(iKK + 1, iKK + 3).filter(Boolean).join(' ');
+    if (prog) { o.program.nama = prog.replace(/\s*,\s*/g, ', '); o.keyakinan.nama = 1; }
+    var tk = nilaiLabel('Tarikh') || (t.match(/pada\s+(\d{1,2}\s+\w+\s+\d{4})/i) || [])[1] || '';
+    var tks = tk.match(/(\d{1,2})\s*(?:-|–|hingga)\s*(\d{1,2}\s+\w+\s+\d{4})/i);
+    if (tks) { o.program.tarikhTamat = bacaTarikh(tks[2]); o.program.tarikhMula = bacaTarikh(tks[1] + ' ' + tks[2].replace(/^\d+\s*/, '')); }
+    else if (bacaTarikh(tk)) { o.program.tarikhMula = o.program.tarikhTamat = bacaTarikh(tk); }
+    var lok = nilaiLabel('Lokasi|Tempat|Destinasi');
+    if (lok) { o.program.tempat = lok.split(/\s+(sebagai|kerana|yang|\()/i)[0].replace(/[.,;]$/, ''); o.keyakinan.tempat = 1; }
+    // objektif: item bernombor di bawah tajuk OBJEKTIF
+    var iOb = baris.findIndex(function (b) { return /^\d*\.?\d*\s*OBJEKTIF/i.test(b); });
+    if (iOb >= 0) {
+      var ob = [], cur = null;
+      for (var i = iOb + 1; i < baris.length; i++) {
+        var b = baris[i]; if (/^\d+\.0\s+[A-Z]/.test(b)) break;
+        var m = b.match(/^(?:\d+\.\d+|[a-z]\)|[ivx]+\.|•|-)\s+(.*)$/i);
+        if (m) { cur = m[1]; ob.push(cur); } else if (b && cur !== null) ob[ob.length - 1] += ' ' + b;
+      }
+      o.program.objektif = ob.map(function (s) { return s.replace(/[;.]\s*$/, ''); });
+    }
+    // tentatif: baris bermula masa "7.30 – 8.00"
+    var ten = [], RE = /^(\d{1,2}[.:]\d{2}\s*(?:pagi|petang|tengah hari|malam)?\s*(?:–|-|hingga)\s*(?:\d{1,2}[.:]\d{2})?)\s*(.*)$/i;
+    baris.forEach(function (b) { var m = b.match(RE); if (m && m[2]) ten.push({ masa: m[1].replace(/\s+/g, ' '), aktiviti: m[2] }); });
+    if (ten.length >= 2) { o.program.tentatif = ten; var a = ten[0].masa.match(/^\d{1,2}[.:]\d{2}/), z = ten[ten.length - 1].masa.match(/\d{1,2}[.:]\d{2}\s*$/); if (a && z) o.program.masa = a[0].replace(':', '.') + ' pagi – ' + z[0].replace(':', '.').trim() + ' petang'; }
+    // tujuan (daripada objektif pertama atau "bertujuan")
+    if (o.program.objektif && o.program.objektif.length) o.program.tujuan = o.program.objektif[0];
+    // pengangkutan / kos
+    if (/bas[^.]{0,80}(penganjur|disediakan oleh)/i.test(t) || /pengangkutan[^.]{0,80}(penganjur|ditanggung)/i.test(t)) o.program.pengangkutan = 'Bas penganjur';
+    if (/(ditanggung sepenuhnya|tiada (sebarang )?(kos|bayaran|yuran))/i.test(t)) { o.kewangan.yuranMurid = 0; o.kewangan.yuranGuru = 0; o.kewangan.sumber = 'Penganjur'; }
+    var p = nilaiLabel('Penginapan'); o.program.penginapan = /tiada|tidak/i.test(p) || !p ? { ada: false } : { ada: true, nama: p, alamat: '' };
+    // rujukan surat penganjur
+    var r = t.match(/Ruj(?:ukan)?\.?\s*(?:Kami|Tuan)?\s*:?\s*([A-Z]{2,}[A-Z0-9.\/\- ()]{4,40})/);
+    if (r) o.program.rujPenganjur = { no: r[1].trim(), tarikh: '' };
+    return o;
+  }
+
+  /* ---------- kategori & kewangan ---------- */
+  var NEGERI = ['Selangor', 'Putrajaya', 'Labuan', 'Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Pulau Pinang', 'Penang', 'Sabah', 'Sarawak', 'Terengganu',
+    'Shah Alam', 'Petaling Jaya', 'Klang', 'Gombak', 'Bangi', 'Kajang', 'Cyberjaya', 'Serdang', 'Seremban', 'Ipoh', 'Melaka', 'Kuantan', 'Genting', 'Rawang', 'Sepang', 'Subang'];
+  var LUAR = ['Singapura', 'Singapore', 'Indonesia', 'Thailand', 'Brunei', 'Jepun', 'Japan', 'Korea', 'China', 'Turki', 'Mekah', 'Arab Saudi', 'United Kingdom', 'Australia'];
+  var DAERAH = ['Keramat', 'Jelatek', 'Setiawangsa', 'Wangsa Maju', 'Titiwangsa', 'Ampang Hilir', 'Ulu Kelang', 'Taman Melawati', 'Datuk Keramat', 'Bukit Keramat'];
+  function cadangKategori(tempat) {
+    var s = String(tempat || '');
+    if (LUAR.some(function (x) { return new RegExp('\\b' + x + '\\b', 'i').test(s); })) return 'Luar Negara';
+    if (NEGERI.some(function (x) { return new RegExp('\\b' + x + '\\b', 'i').test(s); })) return 'Antara Negeri';
+    if (DAERAH.some(function (x) { return new RegExp(x, 'i').test(s); })) return 'Dalam Daerah';
+    return 'Antara Daerah';
+  }
+  function rm(n) { return 'RM ' + (+n || 0).toFixed(2); }
+  function kewangan(lw) {
+    var nm = lw.peserta.murid.length, ng = lw.peserta.guru.length, k = lw.kewangan || {};
+    var a1 = nm * (+k.yuranMurid || 0), a2 = ng * (+k.yuranGuru || 0), lain = +k.lainJumlah || 0, A = a1 + a2 + lain;
+    var B = (k.penaja || []).reduce(function (s, p) { return s + (+p.nilai || 0); }, 0);
+    return { bilMurid: nm, bilGuru: ng, jumMurid: a1, jumGuru: a2, lain: lain, A: A, B: B, jumlah: A + B };
+  }
+
+  /* ---------- semakan automatik (amaran, bukan sekatan) ---------- */
+  function semak(lw, tet) {
+    tet = tet || {}; var am = [], P = lw.peserta;
+    function a(tahap, teks) { am.push({ tahap: tahap, teks: teks }); }
+    var semua = P.guru.map(function (x) { return [x, 'Guru']; }).concat(P.murid.map(function (x) { return [x, 'Murid']; }));
+    var ic = {}, nm = {};
+    semua.forEach(function (x, i) {
+      var o = x[0];
+      if (o.ic) (ic[o.ic] = ic[o.ic] || []).push(x[1] + ' ' + (i < P.guru.length ? i + 1 : i - P.guru.length + 1) + ' ' + o.nama);
+      (nm[normNama(o.nama)] = nm[normNama(o.nama)] || []).push(x[1] + ' ' + (i < P.guru.length ? i + 1 : i - P.guru.length + 1));
+      if (o.ic && !o.icSah && !/^\d{6}-\d{2}-\d{4}$/.test(o.ic)) a('kuning', x[1] + ' ' + o.nama + ': No. KP "' + o.ic + '" bukan format 12 digit.');
+      if (!o.ic) a('kuning', x[1] + ' ' + o.nama + ': tiada No. KP.');
+    });
+    Object.keys(ic).forEach(function (k) { if (ic[k].length > 1) a('merah', 'No. KP berulang ' + k + ': ' + ic[k].join(' ; ')); });
+    Object.keys(nm).forEach(function (k) { if (nm[k].length > 1) a('merah', 'Nama berulang "' + k + '": ' + nm[k].join(', ')); });
+    var tiadaAlamat = P.murid.filter(function (m) { return !m.alamat || !m.tel; }).map(function (m) { return m.nama; });
+    if (tiadaAlamat.length) a('kuning', tiadaAlamat.length + ' murid tanpa alamat / telefon penjaga: ' + tiadaAlamat.slice(0, 12).join(', ') + (tiadaAlamat.length > 12 ? '…' : ''));
+    var had = +tet.nisbah || 20;
+    if (P.guru.length && P.murid.length / P.guru.length > had) a('kuning', 'Nisbah guru:murid 1:' + Math.ceil(P.murid.length / P.guru.length) + ' melebihi had 1:' + had + '.');
+    if (!P.guru.length) a('merah', 'Tiada guru pengiring.');
+    var minHari = (tet.tempohMin || {})[lw.kategori], beza = bezaHari(lw.pentadbiran.tarikhSurat || iso(new Date()), lw.program.tarikhMula);
+    if (minHari && beza !== null && beza < minHari) a('merah', 'Tempoh permohonan LEWAT: kategori ' + lw.kategori + ' perlu sekurang-kurangnya ' + minHari + ' hari sebelum program; tinggal ' + beza + ' hari.');
+    if (!lw.program.tarikhMula) a('kuning', 'Tarikh program belum diisi.');
+    if (lw.program.hariSekolah) a('info', 'Lawatan pada hari persekolahan: surat & 10 soalan latihan Sektor Pembelajaran diwajibkan.');
+    if (lw.kategori && cadangKategori(lw.program.tempat) !== lw.kategori) a('info', 'Kategori dicadang berdasarkan lokasi: ' + cadangKategori(lw.program.tempat) + ' (dipilih: ' + lw.kategori + ').');
+    return am;
+  }
+
+  /* ---------- dokumen yang dijana ---------- */
+  var DOKUMEN = [
+    { id: 1, nama: 'Surat permohonan kepada Pengarah (u.p. Sektor Pengurusan Sekolah)' },
+    { id: 2, nama: 'Surat kepada Pengarah (u.p. Sektor Pembelajaran)', syarat: 'hariSekolah' },
+    { id: 3, nama: 'Surat kepada Pengarah (u.p. Sektor Pembangunan Murid)' },
+    { id: 4, nama: 'Kertas Cadangan sekolah' },
+    { id: 5, nama: 'Soalan Latihan (10 soalan)', syarat: 'hariSekolah' },
+    { id: 6, nama: 'Senarai Nama Guru Pengiring & Murid' },
+    { id: 7, nama: 'Lampiran A (SPI 9/2023)' },
+    { id: 8, nama: 'Surat makluman + Lampiran B kebenaran ibu bapa (setiap murid)' },
+    { id: 9, nama: 'Surat kutipan bayaran', syarat: 'bayaran' },
+    { id: 10, nama: 'Senarai Semak JPWPKL (pra-isi)' },
+    { id: 11, nama: 'Draf e-mel kepada penyelaras' }];
+  function dokumenBerkenaan(lw) {
+    var kw = kewangan(lw);
+    return DOKUMEN.filter(function (d) {
+      if (d.syarat === 'hariSekolah') return !!lw.program.hariSekolah;
+      if (d.syarat === 'bayaran') return (+lw.kewangan.yuranMurid || 0) > 0 || (+lw.kewangan.yuranGuru || 0) > 0;
+      return true;
+    });
+  }
+
+  /* ---------- pengisian DOCX ---------- */
+  function escX(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function isiPerenggan(xml, teks) {          // ganti <w:t> mengikut susunan
+    var i = 0;
+    return xml.replace(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g, function (m) { if (i >= teks.length) { i++; return m; } return '<w:t xml:space="preserve">' + escX(teks[i++]) + '</w:t>'; });
+  }
+  function isiBaris(tr, teks) {               // isi setiap sel (<w:tc>) – sel kosong diberi run baharu
+    var rPr0 = (tr.match(/<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>/) || [''])[0].replace(/<w:b\/>|<w:b w:val="[^"]*"\/>/g, ''), c = 0;
+    return tr.replace(/<w:tc>[\s\S]*?<\/w:tc>/g, function (tc) {
+      var v = teks[c++]; if (v === undefined) return tc;
+      if (/<w:t(?: [^>]*)?>/.test(tc)) {
+        var pertama = true;
+        tc = tc.replace(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g, function () { if (pertama) { pertama = false; return '<w:t xml:space="preserve">' + escX(v) + '</w:t>'; } return '<w:t xml:space="preserve"></w:t>'; });
+        return tc;
+      }
+      return v === '' ? tc : tc.replace(/<\/w:p>/, '<w:r>' + rPr0 + '<w:t xml:space="preserve">' + escX(v) + '</w:t></w:r></w:p>');
+    });
+  }
+  function isiTemplat(T, nilai, blok) {
+    var xml = T.xml;
+    Object.keys(blok || {}).forEach(function (k) {
+      var proto = T.proto[k], jenis = /^<w:tr/.test(proto) && !(T.seq && T.seq.indexOf(k) >= 0) ? 'tr' : 'p';
+      xml = xml.replace('{{BLOK_' + k + '}}', blok[k].map(function (t) { return jenis === 'tr' ? isiBaris(proto, t) : isiPerenggan(proto, t); }).join(''));
+    });
+    return xml.replace(/\{\{([A-Z0-9_]+)\}\}/g, function (m, k) {
+      if (/^S_/.test(k)) return nilai[k] ? '<w:strike/>' : '';
+      return k in nilai ? escX(nilai[k]) : m;
+    });
+  }
+  function roman(n) { return ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'][n - 1] || String(n); }
+  function senaraiBernombor(arr) { return arr.map(function (s, i) { return s + (i === arr.length - 1 ? '.' : i === arr.length - 2 ? '; dan' : ';'); }); }
+  function tingkatanMurid(lw) {
+    var t = {}; lw.peserta.murid.forEach(function (m) { var x = parseInt(m.kelas, 10); if (x) t[x] = 1; });
+    var k = Object.keys(t).sort(); return k.length ? 'Tingkatan ' + (k.length > 1 ? k.slice(0, -1).join(', ') + ' dan ' + k[k.length - 1] : k[0]) : '';
+  }
+  function tarikhProgram(lw) {
+    var p = lw.program, a = tPanjang(p.tarikhMula), b = tPanjang(p.tarikhTamat);
+    return (a === b || !b ? a + ' (' + hariDari(p.tarikhMula) + ')' : a + ' (' + hariDari(p.tarikhMula) + ') hingga ' + b + ' (' + hariDari(p.tarikhTamat) + ')');
+  }
+  function ayatKos(lw) {
+    var k = lw.kewangan;
+    if (!(+k.yuranMurid) && !(+k.yuranGuru)) return 'Ditanggung sepenuhnya oleh ' + (k.sumber === 'Penganjur' || !k.sumber ? 'pihak penganjur' : k.sumber) + '; tiada kutipan bayaran daripada murid';
+    return rm(k.yuranMurid) + ' seorang murid' + (+k.yuranGuru ? ', ' + rm(k.yuranGuru) + ' seorang guru' : '') + ' (sumber: ' + (k.sumber || '-') + ')';
+  }
+  function ketua(lw) { return lw.peserta.ketua && lw.peserta.ketua.nama ? lw.peserta.ketua : (lw.peserta.guru[0] || { nama: '', ic: '', tel: '' }); }
+  function gelaran(n, j) { return (j === 'LELAKI' ? 'Encik ' : j === 'PEREMPUAN' ? 'Puan ' : '') + titleCase(n); }
+  function titleCase(s) { return String(s || '').toLowerCase().replace(/(^|[\s(\/-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\b(Bin|Binti|A\/L|A\/P)\b/g, function (x) { return x.toLowerCase(); }); }
+
+  function nilai01(lw) {
+    var p = lw.program, ad = lw.pentadbiran, kt = ketua(lw), kw = kewangan(lw);
+    var tajuk = ad.tajukSurat || ('PERMOHONAN KEBENARAN MEMBAWA MURID MENYERTAI ' + String(p.nama || '').toUpperCase() + ' KE ' + String(p.tempat || '').toUpperCase() + ' PADA ' + tPanjang(p.tarikhMula).toUpperCase());
+    var p2 = (p.rujPenganjur && p.rujPenganjur.no ? 'Merujuk surat ' + (p.penganjur || 'pihak penganjur') + ', Ruj. ' + p.rujPenganjur.no + (p.rujPenganjur.tarikh ? ' bertarikh ' + tPanjang(p.rujPenganjur.tarikh) : '') +
+      (p.rujJpn && p.rujJpn.no ? ' dan surat maklum balas Jabatan ini, Ruj. ' + p.rujJpn.no + (p.rujJpn.tarikh ? ' bertarikh ' + tPanjang(p.rujJpn.tarikh) : '') : '') + ', pihak sekolah' : 'Pihak sekolah') +
+      ' dengan ini memohon kebenaran Tuan untuk membawa murid menyertai program tersebut. Butiran program adalah seperti berikut:';
+    var butiran = [['Program', p.nama], ['Penganjur', p.penganjur], ['Tarikh / Hari', tarikhProgram(lw)], ['Masa', p.masa], ['Tempat', p.tempat], ['Kategori Lawatan', lw.kategori],
+      ['Peserta', kw.bilMurid + ' orang murid ' + tingkatanMurid(lw)], ['Guru Pengiring', kw.bilGuru + ' orang (Ketua Rombongan: ' + (kt.panggilan || gelaran(kt.nama, kt.jantina)) + ')'],
+      ['Pengangkutan', p.pengangkutan], ['Kos', ayatKos(lw)]].filter(function (x) { return x[1]; }).map(function (x) { return [x[0], ':', x[1]]; });
+    var lamp = ['Borang Permohonan Lawatan Murid Sekolah (Lampiran A) beserta senarai nama guru pengiring dan murid', 'Senarai Semak Permohonan Lawatan Murid Sekolah', 'Kertas Kerja / Kertas Cadangan ' + (p.nama || 'program')];
+    if (p.rujPenganjur && p.rujPenganjur.no) lamp.push('Surat ' + (p.rujPenganjur.nama || 'jemputan / pemakluman daripada pihak penganjur'));
+    if (p.rujJpn && p.rujJpn.no) lamp.push('Surat Maklum Balas JPWPKL');
+    lamp.push('Contoh Surat Kebenaran Ibu Bapa');
+    var sk = [(p.penganjur ? 'Pengarah / Ketua, ' + p.penganjur : ''), 'Fail Sekolah'].filter(Boolean);
+    var tt = lw.tetapan && lw.tetapan.penandatangan || { nama: 'DAHANUM BINTI SOYONO', jawatan: 'Pengetua' };
+    return {
+      nilai: { RUJ: ': ' + ad.rujFail, TARIKH: ': ' + tPanjang(ad.tarikhSurat), UP: '(u.p.: Ketua Sektor Pengurusan Sekolah)', TAJUK: tajuk, P2: p2,
+        P3: 'Program ini bertujuan ' + String(p.tujuan || '').replace(/^\w/, function (c) { return c.toLowerCase(); }).replace(/\.?$/, '.'),
+        P6: 'Sebarang pertanyaan lanjut boleh diajukan kepada ' + (kt.panggilan || gelaran(kt.nama, kt.jantina)) + ' di talian ' + (kt.tel || SEKOLAH.tel) + '. Kerjasama dan pertimbangan Tuan dalam perkara ini amatlah dihargai dan didahului dengan ucapan terima kasih.',
+        TT_NAMA: '(' + String(tt.nama).toUpperCase() + ')', TT_JAWATAN: tt.jawatan },
+      blok: { BUTIRAN: butiran, LAMPIRAN: senaraiBernombor(lamp).map(function (s, i) { return [roman(i + 1) + '.', s]; }), SK: sk.map(function (s, i) { return [(i + 1) + '.', s]; }) }
+    };
+  }
+  function nilai06(lw) {
+    var p = lw.program, P = lw.peserta, kt = ketua(lw);
+    var guru = P.guru.map(function (g, i) { return [String(i + 1), g.nama, g.ic, g.jantina, (g.nama === kt.nama ? 'Ketua Rombongan' : g.jawatan || 'Guru Pengiring'), g.alamat || '', g.tel || '']; });
+    var murid = P.murid.map(function (m, i) { return [String(i + 1), m.nama, m.ic, m.kelas, m.jantina, m.alamat || '', m.tel || '']; });
+    return { nilai: { TAJUK1: String(p.nama || '').toUpperCase(), TAJUK2: String(p.penganjur || '').toUpperCase(), TAJUK3: SEKOLAH.namaBesar + ' – ' + tPanjang(p.tarikhMula).toUpperCase() + ' (' + hariDari(p.tarikhMula).toUpperCase() + ')',
+      JUMLAH: 'Jumlah: ' + P.murid.length + ' orang murid dan ' + P.guru.length + ' orang guru pengiring (' + (P.murid.length + P.guru.length) + ' orang)' }, blok: { GURU: guru, MURID: murid } };
+  }
+  function nilai07(lw) {
+    var p = lw.program, P = lw.peserta, k = lw.kewangan, kw = kewangan(lw), kt = ketua(lw), ad = lw.pentadbiran;
+    var tt = lw.tetapan && lw.tetapan.penandatangan || { nama: 'DAHANUM BINTI SOYONO' };
+    var n = { PENGETUA_LA: ' PN. ' + String(tt.namaPengetua || 'DAHANUM BINTI SOYONO').toUpperCase(), PENGETUA_LA2: 'PN. ' + String(tt.namaPengetua || 'DAHANUM BINTI SOYONO').toUpperCase(),
+      TUJUAN: ' ' + (p.tujuanLA || ('Menyertai ' + (p.nama || '') + (p.penganjur ? ' anjuran ' + p.penganjur : '') + (p.tujuan ? ': ' + p.tujuan : ''))),
+      PENGANGKUTAN: ' ' + (p.pengangkutan || '-'), TEMPAT: p.tempat || '', T_DARI: tTitik(p.tarikhMula), H_DARI: '(' + hariDari(p.tarikhMula) + ')', T_HINGGA: tTitik(p.tarikhTamat || p.tarikhMula), H_HINGGA: '(' + hariDari(p.tarikhTamat || p.tarikhMula) + ')',
+      PENGINAPAN: p.penginapan && p.penginapan.ada ? (p.penginapan.nama + (p.penginapan.alamat ? ', ' + p.penginapan.alamat : '')) : 'Tiada penginapan (lawatan sehari' + (p.masa ? ', ' + p.masa.replace(/–/g, '-') : '') + ')',
+      BIL_MURID: String(kw.bilMurid), YURAN_MURID: rm(k.yuranMurid), JUM_MURID: rm(kw.jumMurid), BIL_GURU: String(kw.bilGuru), YURAN_GURU: rm(k.yuranGuru), JUM_GURU: (kw.jumGuru).toFixed(2),
+      LAIN_TEKS: k.lainTeks || (kw.A ? '-' : 'Kos ' + (k.sumber === 'Penganjur' || !k.sumber ? 'ditanggung sepenuhnya oleh penganjur' + (p.penganjur ? ' (' + p.penganjur + ')' : '') : 'ditanggung oleh ' + k.sumber)), LAIN_JUM: rm(kw.lain), JUM_A: rm(kw.A),
+      JUM_B: kw.B ? rm(kw.B) : '-', JUM_AB: ' ' + rm(kw.jumlah), KETUA_NAMA: kt.nama, KETUA_IC: kt.ic, KETUA_TEL: kt.tel || SEKOLAH.tel + ' (Pejabat)', KETUA_NAMA2: ' ' + kt.nama + ' )',
+      TARIKH_LA: ': ' + tPanjang(ad.tarikhSurat), NISBAH: 'Tidak berkenaan. Nisbah guru pengiring kepada murid ialah 1:' + (P.guru.length ? Math.ceil(P.murid.length / P.guru.length) : '-') + ' (' + P.guru.length + ' orang guru : ' + P.murid.length + ' orang murid).',
+      PENGUTIP: k.pengutip || (kw.A ? '-' : 'Tidak berkenaan (tiada kutipan bayaran)') };
+    KATEGORI.forEach(function (c, i) { n[['S_DD', 'S_AD', 'S_AN', 'S_LN'][i]] = c !== lw.kategori; });
+    var anggota = [], b = 0;
+    P.guru.forEach(function (g) { if (g.nama === kt.nama) return; anggota.push([++b + '.', g.nama, g.ic, '-', g.jantina[0] || '', g.jawatan || 'Guru Pengiring', [g.alamat, g.tel ? 'Tel: ' + g.tel : ''].filter(Boolean).join(', ')]); });
+    P.murid.forEach(function (m) { anggota.push([++b + '.', m.nama, m.ic, '-', m.jantina[0] || '', 'Tingkatan ' + titleCase(m.kelas), [m.alamat, m.tel ? 'Tel: ' + m.tel : ''].filter(Boolean).join(', ')]); });
+    var penaja = (k.penaja || []).length ? k.penaja.map(function (x, i) { return [(i + 1) + '.', x.nama, x.barang || '-', +x.nilai ? (+x.nilai).toFixed(2) : '-']; }) : [['-', 'Tiada', '-', '-']];
+    return { nilai: n, blok: { ANGGOTA: anggota, PENAJA: penaja } };
+  }
+  /** isi satu templat: TB = {docx(base64), proto}; jszip = JSZip; pulangkan Promise<Uint8Array> */
+  function janaDocx(JSZip, TB, d) {
+    return JSZip.loadAsync(TB.docx, { base64: true }).then(function (z) {
+      return z.file('word/document.xml').async('string').then(function (xml) {
+        if (d.badan !== undefined) xml = xml.replace('{{BADAN}}', function () { return d.badan; });
+        z.file('word/document.xml', isiTemplat({ xml: xml, proto: TB.proto || {}, seq: TB.seq }, d.nilai || {}, d.blok));
+        return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+      });
+    });
+  }
+
+  /* ===================== Peringkat 4: dokumen lain ===================== */
+  function tt(lw) { return lw.tetapan && lw.tetapan.penandatangan || { nama: 'DAHANUM BINTI SOYONO', jawatan: 'Pengetua', namaPengetua: 'DAHANUM BINTI SOYONO' }; }
+  function tajukProgram(lw) { return String(lw.program.nama || '').toUpperCase(); }
+  function ringkasProgram(lw) {     // "... ke Yayasan Restu ... pada 30 November 2026 (Isnin) yang melibatkan ..."
+    var p = lw.program, kw = kewangan(lw);
+    return (p.nama || 'program') + (p.penganjur ? ' anjuran ' + titleCase(p.penganjur) : '') + ' di ' + (p.tempat || '-') + ' pada ' + tarikhProgram(lw) +
+      ' yang melibatkan seramai ' + kw.bilMurid + ' orang murid ' + tingkatanMurid(lw) + ' dan ' + kw.bilGuru + ' orang guru pengiring';
+  }
+  function ayatKos2(lw) {
+    var k = lw.kewangan;
+    if (!(+k.yuranMurid) && !(+k.yuranGuru)) return 'segala kos pengangkutan, makan minum dan lain-lain ditanggung sepenuhnya oleh ' + (k.sumber === 'Penganjur' || !k.sumber ? 'pihak penganjur' : k.sumber) + '. Tiada sebarang kutipan bayaran dibuat daripada murid.';
+    return 'bayaran penyertaan ialah ' + rm(k.yuranMurid) + ' seorang murid (sumber: ' + (k.sumber || '-') + ').';
+  }
+  function nilai02(lw, sektor) {
+    var p = lw.program, ad = lw.pentadbiran, kt = ketua(lw), t = tt(lw);
+    var tajuk = 'PERMOHONAN MEMBAWA MURID MENYERTAI ' + tajukProgram(lw) + ' KE ' + String(p.tempat || '').toUpperCase() + ' PADA ' + tPanjang(p.tarikhMula).toUpperCase();
+    return { nilai: { RUJ: ': ' + ad.rujFail, TARIKH: ': ' + tPanjang(ad.tarikhSurat), UP: '(u.p.: ' + sektor + ')', TAJUK: tajuk,
+      P2: 'Bersama-sama ini dikemukakan Borang Lampiran A, kertas cadangan serta dokumen sokongan bagi ' + ringkasProgram(lw) + '.',
+      P3: 'Program ini dilaksanakan pada ' + (p.hariSekolah ? 'hari persekolahan' : 'hari cuti / hujung minggu') + ' dan ' + ayatKos2(lw) +
+        (sektor === 'Sektor Pembelajaran' && p.hariSekolah ? ' Murid akan menjawab 10 soalan latihan berkaitan program sebagai pengganti PdP pada hari tersebut.' : ''),
+      P4: 'Sebarang pertanyaan berhubung perkara ini, pihak tuan boleh menghubungi ketua rombongan, ' + (kt.panggilan || gelaran(kt.nama, kt.jantina)) + ' melalui talian ' + (kt.tel || SEKOLAH.tel) + '.',
+      TT_NAMA: '(' + String(t.nama).toUpperCase() + ')', TT_JAWATAN: t.jawatan } };
+  }
+  function bilKelas(lw) { var t = {}; lw.peserta.murid.forEach(function (m) { var x = parseInt(m.kelas, 10); if (x) t[x] = 1; }); return Object.keys(t); }
+  function nilai04(lw) {
+    var p = lw.program, ad = lw.pentadbiran, kw = kewangan(lw), kt = ketua(lw), t = tt(lw), k = lw.kewangan;
+    var tahun = (p.tarikhMula || iso(new Date())).slice(0, 4), tg = bilKelas(lw);
+    var objektif = (p.objektif && p.objektif.length ? p.objektif : [p.tujuan || '-']).map(function (o, i) { return ['2.' + (i + 1), o.replace(/[.;]?$/, '.')]; });
+    var butir = ['Tarikh pelaksanaan ialah pada ' + tarikhProgram(lw) + (p.hariSekolah ? ', iaitu pada hari persekolahan.' : '.'),
+      p.penginapan && p.penginapan.ada ? 'Penginapan di ' + p.penginapan.nama + (p.penginapan.alamat ? ', ' + p.penginapan.alamat : '') + '.' : 'Dilaksanakan tanpa penginapan.',
+      'Masa pelaksanaan ialah ' + (p.masa || '-') + ' (rujuk Lampiran: Tentatif Program).', 'Tempat lawatan ialah ' + (p.tempat || '-') + '.',
+      'Pengangkutan: ' + (p.pengangkutan || '-') + '.', 'Bilangan guru dan murid yang terlibat serta yang tinggal di sekolah pada hari program adalah seperti berikut:'].map(function (s, i) { return ['4.' + (i + 1), s]; });
+    var jm = +ad.jumMuridTing || 0, jg = +ad.jumGuru || 0;
+    var jki = barisJK(ad.jkInduk, [['Pengerusi', ': ' + titleCase(t.namaPengetua || t.nama), 'Pengetua'], ['Setiausaha', ': ' + (kt.panggilan || gelaran(kt.nama, kt.jantina)), 'Ketua Rombongan']]);
+    var jkp = barisJK(ad.jkPelaksana, lw.peserta.guru.map(function (g, i) { return [g.nama === kt.nama ? 'Ketua Rombongan' : ['AJK Disiplin & Keselamatan', 'AJK Kehadiran & Kebajikan Murid', 'AJK Dokumentasi & Laporan', 'AJK Kerohanian', 'AJK Am'][Math.min(i - 1 < 0 ? 0 : i - 1, 4)], gelaran(g.nama, g.jantina)]; })).map(function (r) { return r.slice(0, 2); });
+    var ang = (k.anggaran && k.anggaran.length ? k.anggaran : [{ perkara: 'Pengangkutan, makan minum & lain-lain', oleh: k.sumber === 'Penganjur' || !k.sumber ? (p.penganjur || 'Penganjur') : k.sumber, kos: kw.A }])
+      .map(function (a, i) { return [(i + 1) + '.', a.perkara, a.oleh, (+a.kos || 0).toFixed(2)]; });
+    return { nilai: { RUJ: 'Nombor Rujukan: ' + ad.rujFail, TAJUK1: tajukProgram(lw), TAJUK2: String(p.penganjur || '').toUpperCase(), TAJUK3: SEKOLAH.namaBesar + ' TAHUN ' + tahun,
+      TAJUK_KC: tajukProgram(lw) + (p.penganjur ? ' – ' + String(p.penganjur).toUpperCase() : ''),
+      PENGENALAN1: ad.pengenalan || ((p.nama || 'Program ini') + (p.penganjur ? ' merupakan program anjuran ' + titleCase(p.penganjur) + '.' : ' dirancang oleh pihak sekolah.') +
+        (p.rujPenganjur && p.rujPenganjur.no ? ' ' + SEKOLAH.nama + ' telah dijemput / dipilih melalui surat Ruj. ' + p.rujPenganjur.no + (p.rujPenganjur.tarikh ? ' bertarikh ' + tPanjang(p.rujPenganjur.tarikh) : '') + '.' : '')),
+      PENGENALAN2: 'Program ini akan disertai oleh ' + kw.bilMurid + ' orang murid ' + tingkatanMurid(lw) + ' dan ' + kw.bilGuru + ' orang guru pengiring. ' + (p.tujuan ? 'Program ini bertujuan ' + p.tujuan.replace(/^\w/, function (c) { return c.toLowerCase(); }).replace(/\.?$/, '.') : ''),
+      H_MURID: 'Murid ' + (tg.length ? 'Tingkatan ' + tg.join('/') : ''), JUM_M: jm ? jm + ' orang' : '……… orang', JUM_G: jg ? jg + ' orang' : '……… orang',
+      TER_M: kw.bilMurid + ' orang', TER_G: kw.bilGuru + ' orang', TIN_M: jm ? (jm - kw.bilMurid) + ' orang' : '……… orang', TIN_G: jg ? (jg - kw.bilGuru) + ' orang' : '……… orang',
+      KEW_TEKS: kw.A ? 'Kos program dibiayai melalui ' + (k.sumber || '-') + '. Bayaran penyertaan ' + rm(k.yuranMurid) + ' seorang murid.' : 'Semua kos program ditanggung sepenuhnya oleh ' + (k.sumber === 'Penganjur' || !k.sumber ? 'pihak penganjur' + (p.penganjur ? ', ' + titleCase(p.penganjur) : '') : k.sumber) + '. Tiada peruntukan sekolah digunakan dan tiada kutipan bayaran dibuat daripada murid.',
+      KEW_JUM: kw.A.toFixed(2), PENUTUP: ad.penutup || ('Program ini diharap dapat memberikan pengalaman pembelajaran yang bermakna kepada murid. Kerjasama ' + (p.penganjur ? titleCase(p.penganjur) + ' sebagai penganjur dan ' : '') + 'semua pihak yang terlibat secara langsung dan tidak langsung dalam menjayakan program ini diucapkan ribuan terima kasih.'),
+      PENYEDIA: '(' + String(ad.penyedia || kt.nama).toUpperCase() + ')', PENGESAH: '(' + String(ad.pengesah || '').toUpperCase() + ')', J_PENYEDIA: ad.jPenyedia || 'Ketua Rombongan', J_PENGESAH: ad.jPengesah || 'Penolong Kanan',
+      TAJUK1B: tajukProgram(lw), TAJUK3B: SEKOLAH.namaBesar + ' TAHUN ' + tahun,
+      LULUS: '☐  Meluluskan Kertas Cadangan ' + titleCase(p.nama || '') + ' ' + SEKOLAH.nama + ' Tahun ' + tahun, TAKLULUS: '☐  Tidak Meluluskan Kertas Cadangan ' + titleCase(p.nama || '') + ' ' + SEKOLAH.nama + ' Tahun ' + tahun,
+      TT_NAMA: '(' + String(t.namaPengetua || t.nama).toUpperCase() + ')', TT1: String(p.nama || '').toUpperCase(), TT2: String(p.tempat || '').toUpperCase(),
+      T_TARIKH: ': ' + tPanjang(p.tarikhMula) + (p.tarikhTamat && p.tarikhTamat !== p.tarikhMula ? ' – ' + tPanjang(p.tarikhTamat) : ''), T_HARI: ': ' + hariDari(p.tarikhMula), T_SUMBER: p.penganjur ? 'Sumber: Kertas Kerja ' + titleCase(p.penganjur) + '.' : ' ' },
+      blok: { OBJ: objektif, SASAR: [['3.1', kw.bilMurid + ' orang murid ' + tingkatanMurid(lw) + ' ' + SEKOLAH.nama], ['3.2', kw.bilGuru + ' orang guru pengiring']], BUTIR: butir, JKI: jki, JKP: jkp, ANGGARAN: ang,
+        TENTATIF: (p.tentatif && p.tentatif.length ? p.tentatif : [{ masa: p.masa || '-', aktiviti: p.nama || '-' }]).map(function (t) { return [t.masa, t.aktiviti]; }) } };
+  }
+  function barisJK(teks, lalai) {    // "Jawatan | Nama | Jawatan sekolah" setiap baris
+    var b = String(teks || '').split('\n').map(function (s) { return s.split('|').map(function (x) { return x.trim(); }); }).filter(function (r) { return r[0]; });
+    return b.length ? b.map(function (r) { return [r[0], r[1] ? (/^:/.test(r[1]) ? r[1] : ': ' + r[1]) : ':', r[2] || '']; }) : lalai;
+  }
+  function soalanLalai(lw) {
+    var p = lw.program, ob = p.objektif || [], ten = (p.tentatif || []).map(function (t) { return t.aktiviti; }).filter(function (a) { return a && !/(daftar|sarapan|makan|solat|perjalanan|bersurai|ketibaan)/i.test(a); });
+    var q = ['Nyatakan nama tempat lawatan dan pihak yang menganjurkan program ini.', 'Apakah tujuan utama program ' + (p.nama || 'ini') + '?',
+      'Senaraikan TIGA aktiviti yang anda sertai sepanjang program ini.'];
+    if (ten[0]) q.push('Berdasarkan aktiviti "' + ten[0].replace(/[.:]$/, '') + '", nyatakan DUA perkara baharu yang anda pelajari.');
+    if (ten[1]) q.push('Terangkan secara ringkas apa yang berlaku semasa aktiviti "' + ten[1].replace(/[.:]$/, '') + '".');
+    ob.slice(0, 2).forEach(function (o) { q.push('Sejauh manakah objektif berikut tercapai pada diri anda: "' + o.replace(/[.;]$/, '') + '"? Jelaskan.'); });
+    q.push('Kaitkan pengalaman lawatan ini dengan SATU topik mata pelajaran yang anda pelajari di sekolah.', 'Pilih SATU aktiviti atau bahan pameran yang paling menarik minat anda. Jelaskan sebabnya.',
+      'Nyatakan nilai murni atau adab yang dapat anda amalkan hasil daripada program ini.', 'Bagaimanakah anda dapat mengaplikasikan ilmu yang diperoleh daripada lawatan ini dalam kehidupan seharian?',
+      'Cadangkan SATU penambahbaikan untuk lawatan seperti ini pada masa hadapan.',
+      'Tuliskan SATU refleksi ringkas tentang perasaan anda sepanjang menyertai program ini.', 'Apakah peranan anda sebagai peserta dalam menjayakan program ini?');
+    var umum = q.slice(0, 3), lain = q.slice(3);
+    return umum.concat(lain).slice(0, 10);
+  }
+  function nilai05(lw) {
+    var p = lw.program, s = (p.soalan && p.soalan.length ? p.soalan : soalanLalai(lw)).slice(0, 10);
+    return { nilai: { TAJUK1: tajukProgram(lw), TAJUK2: String(p.penganjur || '').toUpperCase(), TAJUK3: tPanjang(p.tarikhMula).toUpperCase(), ARAHAN: 'Arahan : Jawab semua soalan berikut berdasarkan aktiviti yang anda ikuti semasa program ini.' },
+      blok: { SOALAN: s.map(function (q, i) { return [(i + 1) + '.', q]; }) } };
+  }
+
+  /* --- pembina badan dokumen (cangkerang letterhead 01) --- */
+  function PB(P) {
+    function gaya(x, o) {
+      o = o || {};
+      if (o.jc) x = /<w:jc /.test(x) ? x.replace(/<w:jc w:val="[^"]*"\/>/, '<w:jc w:val="' + o.jc + '"/>') : x.replace('</w:pPr>', '<w:jc w:val="' + o.jc + '"/></w:pPr>');
+      if (o.b === true) x = x.replace(/<w:rPr>/g, '<w:rPr><w:b/>'); else if (o.b === false) x = x.replace(/<w:b\/>|<w:b w:val="[^"]*"\/>/g, '');
+      if (o.i) x = x.replace(/<w:rPr>/g, '<w:rPr><w:i/>');
+      if (o.ind === 0) x = x.replace(/<w:ind [^>]*\/>/, '');
+      return x;
+    }
+    var f = function (n, t, o) { return gaya(isiPerenggan(P[n], t), o); };
+    f.putus = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    f.kosong = P.kosong;
+    f.jadual = function (rows, lebar, o) {
+      o = o || {}; var sz = o.sz || 20;
+      var bd = '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (k) { return '<w:' + k + ' w:val="single" w:sz="4" w:space="0" w:color="000000"/>'; }).join('') + '</w:tblBorders>';
+      return '<w:tbl><w:tblPr><w:tblW w:w="' + lebar.reduce(function (a, b) { return a + b; }, 0) + '" w:type="dxa"/>' + (o.tengah ? '<w:jc w:val="center"/>' : '') + bd + '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+        lebar.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>' +
+        rows.map(function (r, ri) {
+          var tajuk = o.tajuk && ri === 0;
+          return '<w:tr>' + (tajuk ? '<w:trPr><w:tblHeader/></w:trPr>' : (o.tinggi ? '<w:trPr><w:trHeight w:val="' + o.tinggi + '"/></w:trPr>' : '')) + r.map(function (c, ci) {
+            var tebal = tajuk || (o.tebalLajur && o.tebalLajur.indexOf(ci) >= 0);
+            return '<w:tc><w:tcPr><w:tcW w:w="' + lebar[ci] + '" w:type="dxa"/>' + (tajuk ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>' : '') + '</w:tcPr>' +
+              String(c).split('\n').map(function (ln) {
+                return '<w:p><w:pPr><w:spacing w:before="20" w:after="20"/>' + (o.tengahLajur && o.tengahLajur.indexOf(ci) >= 0 ? '<w:jc w:val="center"/>' : '') + '</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>' + (tebal ? '<w:b/>' : '') + '<w:sz w:val="' + sz + '"/></w:rPr><w:t xml:space="preserve">' + escX(ln) + '</w:t></w:r></w:p>';
+              }).join('') + '</w:tc>';
+          }).join('') + '</w:tr>';
+        }).join('') + '</w:tbl>';
+    };
+    return f;
+  }
+  function tandatangan(f, lw) {
+    var t = tt(lw);
+    return f('biasa', ['Sekian, terima kasih.']) + f('motto', ['‘MALAYSIA MADANI’']) + f('motto', ['‘BERKHIDMAT UNTUK NEGARA’']) + f('biasa', ['Saya yang menjalankan amanah,']) +
+      f.kosong + f.kosong + f.kosong + f('ttnama', ['(' + String(t.nama).toUpperCase() + ')']) + f('alamat', [t.jawatan]) + f('alamat', [SEKOLAH.nama]) + f('alamat', ['Kuala Lumpur']);
+  }
+  function guruBertugas(lw) { return lw.peserta.guru.map(function (g) { return g.panggilan || gelaran(g.nama, g.jantina); }); }
+  function badan08(lw, P) {
+    var f = PB(P), p = lw.program, ad = lw.pentadbiran, k = lw.kewangan, out = [];
+    var murid = lw.peserta.murid.length ? lw.peserta.murid : [{ nama: '………………………………', kelas: '…………', ic: '' }];
+    murid.forEach(function (m, i) {
+      var g = guruBertugas(lw), s = '';
+      s += f('ruj', ['Ruj. Kami', ': ' + ad.rujFail]) + f('ruj', ['Tarikh', ': ' + tPanjang(ad.tarikhSurat)]) + f.kosong;
+      s += f('alamat', ['Ibu / Bapa / Penjaga Murid']) + f('alamat', [SEKOLAH.nama]) + f.kosong + f('tuan', ['Tuan/Puan,']);
+      s += f('tajuk', ['KEBENARAN MENYERTAI ' + tajukProgram(lw)]) + f('biasa', ['Perkara di atas adalah dirujuk.']);
+      s += f('nombor', ['2.', 'Dimaklumkan bahawa pihak sekolah akan menyertai aktiviti seperti berikut:']);
+      s += f('butir', ['Aktiviti', ':', p.nama || '-']) + f('butir', ['Tarikh / Hari', ':', tarikhProgram(lw)]) + f('butir', ['Masa', ':', p.masa || '-']) + f('butir', ['Tempat', ':', p.tempat || '-']);
+      g.forEach(function (n, j) { s += f('butir', [j ? '' : 'Guru Bertugas', j ? '' : ':', n]); });
+      s += f('butir', ['Pengangkutan', ':', p.pengangkutan || '-']);
+      if (+k.yuranMurid) s += f('butir', ['Bayaran', ':', rm(k.yuranMurid) + ' seorang']);
+      s += f('nombor', ['3.', 'Anak/anak jagaan tuan/puan ' + m.nama + ', Tingkatan ' + titleCase(m.kelas) + ' telah terpilih untuk mengambil bahagian dalam program tersebut.']);
+      s += f('nombor', ['4.', 'Pihak sekolah akan berusaha untuk menjaga keselamatan setiap murid yang terlibat. Murid terlibat akan diberi penerangan mengenai langkah-langkah / peraturan keselamatan (SOP) terlebih dahulu. Walau bagaimanapun, pihak sekolah tidak akan bertanggungjawab jika perkara yang tidak diingini berlaku terhadap anak jagaan tuan/puan sekiranya ingkar dengan arahan guru.']);
+      s += f('nombor', ['5.', 'Sila lengkapkan dan kembalikan LAMPIRAN B jika tuan/puan membenarkan anak/anak jagaan tuan/puan untuk menyertai aktiviti di atas.']);
+      s += tandatangan(f, lw) + f.putus;
+      // Lampiran B
+      s += f('biasa', ['LAMPIRAN B'], { jc: 'right', b: true }) + f('tajuk', ['SURAT KEBENARAN IBU BAPA'], { jc: 'center' }) + f('alamat', ['(Dikembalikan kepada sekolah)'], { jc: 'center' }) + f.kosong;
+      s += f('alamat', ['Pengetua']) + f('alamat', [SEKOLAH.nama]) + f('alamat', ['Kuala Lumpur']) + f.kosong;
+      s += f('biasa', ['Merujuk kepada surat tuan ' + ad.rujFail + ', saya membenarkan anak/anak jagaan saya seperti nama di bawah untuk menyertai kegiatan lawatan murid sekolah seperti yang berikut:']);
+      s += f('butir', ['Kategori Lawatan', ':', lw.kategori || '-']) + f('butir', ['Tujuan Lawatan', ':', p.tujuan || p.nama || '-']) + f('butir', ['Tempat', ':', p.tempat || '-']) + f('butir', ['Tarikh / Hari', ':', tarikhProgram(lw)]);
+      s += f('nombor', ['2.', 'Wang penyertaan lawatan sekolah ini ialah ' + rm(k.yuranMurid) + (+k.yuranMurid ? '.' : ' (kos ditanggung oleh ' + (k.sumber === 'Penganjur' || !k.sumber ? 'pihak penganjur' : k.sumber) + ').')]);
+      s += f('nombor', ['3.', 'Butiran Diri Murid']) + f('butir', ['3.1  Nama', ':', m.nama]) + f('butir', ['3.2  No. KP/Sijil Lahir', ':', m.ic || '……………………………']) + f('butir', ['3.3  Tingkatan', ':', titleCase(m.kelas)]);
+      s += f('nombor', ['4.', 'Perlindungan Insurans: Murid ini dilindungi oleh skim/Perlindungan Insurans Sekolah/Persendirian* (nyatakan nama syarikat dan nombor polisi jika ada polisi peribadi) ……………………………………………………………………………']);
+      s += f('nombor', ['5.', 'Tahap Kesihatan Murid: Anak/anak jagaan saya menghidap alahan/penyakit berikut dan sedang menerima rawatan yang dinyatakan:']);
+      s += f.jadual([['Alahan / Penyakit', 'Rawatan dan Keperluan Khas'], ['\n\n', '']], [4500, 4500], { tajuk: true, tengah: true });
+      s += f('nombor', ['6.', 'Saya juga membenarkan pihak penganjur untuk mengambil langkah-langkah yang perlu bagi mendapatkan rawatan kecemasan kepada anak/anak jagaan saya bagi maksud memberi bantuan awal.']);
+      s += f('biasa', ['Tandatangan Ibu Bapa/Penjaga Murid: ……………………………    Tarikh: …………………']);
+      ['Nama Ibu Bapa/Penjaga', 'No. Kad Pengenalan', 'Alamat Rumah', 'Telefon Pejabat', 'Telefon Rumah', 'Telefon Bimbit'].forEach(function (l) { s += f('butir', [l, ':', '']); });
+      s += f('alamat', ['*Potong jika tidak berkenaan'], { i: true, b: true });
+      if (i < murid.length - 1) s += f.putus;
+      out.push(s);
+    });
+    // padat: setiap murid = surat 1 halaman + Lampiran B 1 halaman
+    return { badan: out.join('').replace(/w:after="160"/g, 'w:after="70"').replace(/w:line="276"/g, 'w:line="250"') };
+  }
+  function badan09(lw, P) {
+    var f = PB(P), p = lw.program, ad = lw.pentadbiran, k = lw.kewangan, kt = ketua(lw), s = '';
+    s += f('ruj', ['Ruj. Kami', ': ' + ad.rujFail]) + f('ruj', ['Tarikh', ': ' + tPanjang(ad.tarikhSurat)]) + f.kosong + f('alamat', ['Ibu / Bapa / Penjaga Murid']) + f('alamat', [SEKOLAH.nama]) + f.kosong + f('tuan', ['Tuan/Puan,']);
+    s += f('tajuk', ['KUTIPAN BAYARAN PENYERTAAN ' + tajukProgram(lw)]) + f('biasa', ['Perkara di atas adalah dirujuk.']);
+    s += f('nombor', ['2.', 'Sukacita dimaklumkan bahawa anak/anak jagaan tuan/puan telah terpilih menyertai program seperti berikut. Bayaran penyertaan adalah seperti yang dinyatakan:']);
+    s += f('butir', ['Program', ':', p.nama || '-']) + f('butir', ['Tarikh / Hari', ':', tarikhProgram(lw)]) + f('butir', ['Tempat', ':', p.tempat || '-']) + f('butir', ['Bayaran', ':', rm(k.yuranMurid) + ' seorang murid']) +
+      f('butir', ['Tarikh akhir bayaran', ':', k.tarikhAkhir ? tPanjang(k.tarikhAkhir) : '……………………']) + f('butir', ['Guru pengutip', ':', k.pengutip || (kt.panggilan || gelaran(kt.nama, kt.jantina))]);
+    s += f('nombor', ['3.', 'Bayaran ini meliputi ' + (k.liputan || 'kos pengangkutan, makan minum dan yuran penyertaan') + '. Resit rasmi sekolah akan dikeluarkan bagi setiap bayaran yang diterima.']);
+    s += f('nombor', ['4.', 'Sebarang pertanyaan boleh diajukan kepada ' + (kt.panggilan || gelaran(kt.nama, kt.jantina)) + ' di talian ' + (kt.tel || SEKOLAH.tel) + '.']);
+    s += tandatangan(f, lw);
+    return { badan: s };
+  }
+  function badan10(lw, P) {
+    var f = PB(P), p = lw.program, kw = kewangan(lw), dk = dokumenBerkenaan(lw).map(function (d) { return d.id; }), Y = '✓', N = '–';
+    var k = lw.kategori, s = '';
+    s += f('tajuk', ['SENARAI SEMAK']) + f('tajuk', ['PERMOHONAN LAWATAN MURID SEKOLAH (DALAM NEGARA)']) + f('biasa', ['SURAT PEKELILING IKHTISAS KEMENTERIAN PENDIDIKAN MALAYSIA BILANGAN 9 TAHUN 2023'], { jc: 'center', b: true });
+    s += f.jadual([['Nama sekolah', ': ' + SEKOLAH.namaBesar, 'PPD', ': ' + SEKOLAH.ppd], ['Aliran', ': Tingkatan ' + bilKelas(lw).join(', '), 'Anjuran', ': ' + (lw.kewangan.sumber === 'PIBG' ? 'PIBG' : 'Sekolah')],
+      ['Tarikh lawatan', ': ' + tPanjang(p.tarikhMula) + (p.tarikhTamat && p.tarikhTamat !== p.tarikhMula ? ' – ' + tPanjang(p.tarikhTamat) : ''), 'Jumlah murid', ': ' + kw.bilMurid],
+      ['Hari lawatan', ': ' + hariDari(p.tarikhMula), 'Jumlah pengiring', ': ' + kw.bilGuru], ['Tempat dilawati', ': ' + (p.tempat || '-'), 'Kategori', ': ' + k],
+      ['Waktu lawatan', ': Waktu persekolahan: ' + (p.hariSekolah ? 'Ya' : 'Tidak'), 'Cuti / hujung minggu', ': ' + (p.hariSekolah ? 'Tidak' : 'Ya')]], [1900, 3400, 1700, 2300], { tebalLajur: [0, 2] });
+    s += f.kosong + f('biasa', ['Maklumat Guru dan Murid'], { b: true });
+    var jm = +lw.pentadbiran.jumMuridTing || 0, jg = +lw.pentadbiran.jumGuru || 0;
+    s += f.jadual([['Bil', 'Perkara', 'Bilangan Guru', 'Bilangan Murid'], ['i.', 'Jumlah bilangan guru dan murid di sekolah', jg || '', jm || ''], ['ii.', 'Jumlah bilangan guru dan murid yang mengikuti lawatan', kw.bilGuru, kw.bilMurid],
+      ['iii.', 'Baki bilangan guru dan murid yang tidak mengikuti lawatan', jg ? jg - kw.bilGuru : '', jm ? jm - kw.bilMurid : '']], [700, 5000, 1800, 1800], { tajuk: true, tengahLajur: [0, 2, 3] });
+    s += f.kosong + f('biasa', ['Tempoh permohonan: Dokumen lengkap perlu dikemukakan ke SPS PPD/JPWPKL'], { b: true });
+    var tp = [['Bil', 'Kategori Lawatan', 'Penghantaran Dokumen Lengkap', 'Anjuran sekolah', 'Anjuran PIBG', 'Tandakan'], ['i.', 'Dalam Daerah', 'SPS, PPD / UPKhas, PPD', '21 hari', '40 hari', k === 'Dalam Daerah' ? Y : ''],
+      ['ii.', 'Antara Daerah', 'SPS, JPWPKL', '30 hari', '45 hari', k === 'Antara Daerah' ? Y : ''], ['iii.', 'Antara Negeri', 'SPKhas, JPWPKL', '30 hari', '45 hari', k === 'Antara Negeri' ? Y : '']];
+    s += f.jadual(tp, [600, 1900, 2400, 1500, 1500, 1400], { tajuk: true, tengahLajur: [0, 3, 4, 5] });
+    s += f.kosong;
+    var rows = [['Bil', 'Perkara', 'Bil. perlu disediakan', 'Tandakan'],
+      ['1', 'Surat permohonan kepada Pengarah Pendidikan / Pegawai Pendidikan Daerah untuk mengadakan lawatan/perkhemahan/program/aktiviti sokongan dan kutipan bayaran (1.1 Anjuran Sekolah: ditandatangan oleh PGB; 1.2 Anjuran PIBG: ditandatangan oleh YDP PIBG)', '1', dk.indexOf(1) >= 0 ? Y : N],
+      ['2', 'Surat makluman kepada ibu bapa / penjaga untuk tujuan tawaran penyertaan murid menyertai lawatan/perkhemahan/program/aktiviti sokongan (2.3 Nyatakan jumlah bayaran/kutipan jika berkaitan)', '1', dk.indexOf(8) >= 0 ? Y : N],
+      ['3', 'Borang Lampiran A dan senarai nama: 3.1 Maklumat murid dan pengiring mengikut format SPI Bil.9/2023; 3.2 Cap dan tandatangan asal PGB pada setiap helaian bercetak', '4', dk.indexOf(7) >= 0 && dk.indexOf(6) >= 0 ? Y : N],
+      ['4', 'Kertas kerja: maklumat bilangan guru/murid yang mengikuti lawatan dan baki guru/murid yang berada di sekolah; semua perbelanjaan guru dan murid dinyatakan dengan jelas', '3', dk.indexOf(4) >= 0 ? Y : N],
+      ['4.5', 'Mendapat sokongan Sektor Pembangunan Murid', '1', dk.indexOf(3) >= 0 ? Y : N],
+      ['4.7', 'Mendapat sokongan Sektor Pembelajaran (10 soalan) – lawatan/program pada hari waktu persekolahan', '1', p.hariSekolah ? (dk.indexOf(2) >= 0 && dk.indexOf(5) >= 0 ? Y : N) : 'Tidak berkenaan'],
+      ['5–6', 'Program/lawatan anjuran PIBG: salinan surat kelulusan Pendaftar Negeri / minit mesyuarat PIBG', '1', lw.kewangan.sumber === 'PIBG' ? '' : 'Tidak berkenaan'],
+      ['7', 'Pengurusan kewangan (tajaan koperasi sekolah): minit mesyuarat ALK', '1', 'Tidak berkenaan'],
+      ['8', 'Pengurusan kewangan (tajaan syarikat/agensi luar/individu): surat tajaan', '1', (lw.kewangan.penaja || []).length ? Y : 'Tidak berkenaan'],
+      ['9', 'Jemputan program/aktiviti/lawatan oleh agensi luar: surat jemputan / maklum balas penganjur', '1', p.rujPenganjur && p.rujPenganjur.no ? Y : 'Tidak berkenaan'],
+      ['10', 'Pengurusan kewangan (akaun kerajaan / SUWA): mematuhi pekeliling kewangan berkaitan', '1', kw.A ? '' : 'Tidak berkenaan']];
+    s += f.jadual(rows, [700, 5600, 1500, 1500], { tajuk: true, tengahLajur: [0, 2, 3] });
+    s += f.kosong + f('biasa', ['Disemak oleh pentadbir / KPTJ / PT Kewangan sekolah:  ……………………………………     Tarikh: …………………']);
+    s += f('alamat', ['Nota: Permohonan akan diproses dalam tempoh 14 hari bekerja selepas dokumen lengkap diterima. Rujuk senarai semak asal JPWPKL untuk nota penuh.'], { i: true });
+    return { badan: s };
+  }
+  function emel11(lw) {
+    var p = lw.program, ad = lw.pentadbiran, kw = kewangan(lw), kt = ketua(lw);
+    return 'Subjek: Permohonan Kebenaran Lawatan Murid – ' + (p.nama || '') + ' (' + tPanjang(p.tarikhMula) + ') – ' + SEKOLAH.namaBesar + ' (' + SEKOLAH.kod + ')\n\n' +
+      'Assalamualaikum dan salam sejahtera Tuan/Puan,\n\n' +
+      'Dengan hormatnya, bersama-sama ini dikemukakan dokumen permohonan kebenaran lawatan murid ' + SEKOLAH.nama + ' bagi program berikut untuk semakan dan pertimbangan pihak Tuan/Puan:\n\n' +
+      '• Program: ' + (p.nama || '-') + '\n• Penganjur: ' + (p.penganjur || '-') + '\n• Tarikh: ' + tarikhProgram(lw) + '\n• Tempat: ' + (p.tempat || '-') + '\n• Kategori: ' + lw.kategori +
+      '\n• Peserta: ' + kw.bilMurid + ' murid dan ' + kw.bilGuru + ' guru pengiring\n• Rujukan surat sekolah: ' + ad.rujFail + '\n\n' +
+      'Dokumen yang dilampirkan:\n' + dokumenBerkenaan(lw).filter(function (d) { return d.id !== 11; }).map(function (d, i) { return (i + 1) + '. ' + d.nama; }).join('\n') +
+      '\n\nSebarang pertanyaan boleh diajukan kepada ' + (kt.panggilan || gelaran(kt.nama, kt.jantina)) + ' (Ketua Rombongan) di talian ' + (kt.tel || SEKOLAH.tel) + '.\n\nSekian, terima kasih.\n\n' +
+      String(tt(lw).nama).toUpperCase() + '\n' + tt(lw).jawatan + '\n' + SEKOLAH.nama + '\n' + SEKOLAH.tel + ' | ' + SEKOLAH.emel;
+  }
+  function lawatanBaru() {
+    var hari = iso(new Date());
+    return { versi: 1, status: 'draf', dicipta: new Date().toISOString(),
+      program: { nama: '', penganjur: '', tempat: '', tarikhMula: '', tarikhTamat: '', masa: '', tujuan: '', objektif: [], tentatif: [], penginapan: { ada: false, nama: '', alamat: '' }, pengangkutan: '', rujPenganjur: { no: '', tarikh: '', nama: '' }, rujJpn: { no: '', tarikh: '' }, hariSekolah: true },
+      kategori: '', kewangan: { yuranMurid: 0, yuranGuru: 0, sumber: 'Penganjur', penaja: [], lainTeks: '', lainJumlah: 0 },
+      peserta: { ketua: { nama: '', ic: '', tel: '', jawatan: '' }, guru: [], murid: [] },
+      pentadbiran: { rujFail: 'SMKDTHO.600-3/6/7 ( )', tarikhSurat: hari, tajukSurat: '', penyedia: '', pengesah: '', jkInduk: '', jkPelaksana: '' } };
+  }
+  return { BULAN: BULAN, KATEGORI: KATEGORI, SEKOLAH: SEKOLAH, DOKUMEN: DOKUMEN, iso: iso, tPanjang: tPanjang, hariDari: hariDari, bacaTarikh: bacaTarikh, bezaHari: bezaHari,
+    normIC: normIC, normNama: normNama, tekaJantina: tekaJantina, normKelas: normKelas, bacaSenarai: bacaSenarai, ekstrakKertas: ekstrakKertas,
+    cadangKategori: cadangKategori, kewangan: kewangan, semak: semak, dokumenBerkenaan: dokumenBerkenaan, rm: rm,
+    nilai01: nilai01, nilai02: nilai02, nilai04: nilai04, nilai05: nilai05, soalanLalai: soalanLalai, nilai06: nilai06, nilai07: nilai07, badan08: badan08, badan09: badan09, badan10: badan10, emel11: emel11, isiTemplat: isiTemplat, janaDocx: janaDocx, lawatanBaru: lawatanBaru, titleCase: titleCase };
+})();
+if (typeof module !== 'undefined') module.exports = LW;
+</script>

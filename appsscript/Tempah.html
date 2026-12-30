@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Tempahan Bilik & Peralatan (termasuk Surau Usamah bin Zaid) · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempahan Bilik · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  .atas button { border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; padding: 7px 10px; font: 600 12px 'Poppins'; cursor: pointer; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 14px 40px; }
+  .tab { display: flex; gap: 4px; background: #e9edf6; border-radius: 14px; padding: 4px; margin-bottom: 12px; }
+  .tab button { flex: 1; border: 0; background: none; border-radius: 11px; padding: 9px 4px; font: 600 13px 'Poppins'; color: var(--muted); cursor: pointer; }
+  .tab button.on { background: #fff; color: var(--biru); box-shadow: 0 2px 8px -2px rgba(14,23,48,.18); }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); } .btn.merah { background: #fee2e2; color: #991b1b; } .btn.kecil { padding: 6px 10px; font-size: 12.5px; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], input[type=date], select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  .bilik { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .bilik button { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 10px; text-align: left; cursor: pointer; font: 600 13px 'Poppins'; color: var(--ink); display: flex; gap: 8px; align-items: center; min-height: 54px; }
+  .bilik button i { font-style: normal; font-size: 22px; flex-shrink: 0; } .bilik button.on { border-color: #0a1f44; background: #f6f8ff; box-shadow: 0 0 0 3px rgba(51,71,196,.15); }
+  .bilik button.tambah { border-style: dashed; color: var(--muted); font-weight: 500; }
+  .hariBar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; } .hariBar button { flex: 0 0 auto; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 6px 10px; cursor: pointer; font: 600 12px 'Poppins'; color: var(--muted); text-align: center; line-height: 1.2; }
+  .hariBar button b { display: block; font-size: 16px; color: var(--ink); } .hariBar button.on { background: var(--biru); border-color: var(--biru); color: #dbe4ff; } .hariBar button.on b { color: #fff; }
+  .slot { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; margin-top: 8px; }
+  .slot button { border: 1.5px solid var(--line); background: #fff; border-radius: 11px; padding: 7px 6px; cursor: pointer; font: 600 12.5px 'Poppins'; color: var(--ink); text-align: left; min-height: 52px; line-height: 1.25; }
+  .slot button span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot button.pilih { background: #0a1f44; border-color: #0a1f44; color: #fff; } .slot button.pilih span { color: #c7d2fe; }
+  .slot button.penuh { background: #fef2f2; border-color: #fecaca; color: #991b1b; cursor: not-allowed; } .slot button.penuh span { color: #b91c1c; }
+  .slot button.saya { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; } .slot button.saya span { color: #047857; }
+  .slot button.lepas { opacity: .4; cursor: not-allowed; }
+  .it { display: flex; gap: 10px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); } .it:last-child { border: 0; }
+  .it .ik { flex: 0 0 40px; height: 40px; border-radius: 12px; background: #f1f4fa; display: grid; place-items: center; font-size: 20px; }
+  .it .tx { flex: 1; min-width: 0; } .it .tx b { display: block; font-size: 14px; } .it .tx span { font-size: 12px; color: var(--muted); display: block; }
+  table.mg { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; font-size: 10.5px; }
+  table.mg th { background: #0a1f44; color: #fff; border-radius: 8px; padding: 6px 2px; font-size: 11.5px; } table.mg th.w { background: none; color: var(--muted); width: 46px; }
+  table.mg td { border-radius: 8px; background: #f6f8fc; height: 30px; text-align: center; padding: 2px; line-height: 1.15; overflow-wrap: anywhere; }
+  table.mg td.w { background: none; color: var(--muted); font-weight: 600; } table.mg td.p { background: #fee2e2; color: #991b1b; font-weight: 600; } table.mg td.s { background: #dcfce7; color: #065f46; font-weight: 600; }
+  .kosong { text-align: center; color: var(--muted); padding: 16px 0; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; } .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  .bar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: none; z-index: 20; }
+  .bar.on { display: block; } .bar .in { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; align-items: center; } .bar .tx { flex: 1; font-size: 13px; min-width: 0; }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>Tempahan Bilik</b><button onclick="muat(true)">↻</button></div>
+<main>
+  <div class="tab" id="tab"><button data-t="tempah" class="on">Tempah</button><button data-t="saya">Tempahan saya</button><button data-t="minggu">Seminggu</button></div>
+
+  <div id="vTempah">
+    <div class="kad">
+      <div class="tj">1. Pilih bilik / peralatan</div>
+      <div class="bilik" id="bilik"></div>
+    </div>
+    <div class="kad">
+      <div class="tj">2. Tarikh &amp; slot<span class="k" id="namaBilik"></span></div>
+      <div class="hariBar" id="hariBar"></div>
+      <div class="sub">Tekan slot kosong (boleh pilih beberapa). Merah = sudah ditempah · Hijau = tempahan anda.</div>
+      <div class="slot" id="slot"></div>
+    </div>
+  </div>
+
+  <div id="vSaya" style="display:none">
+    <div class="kad"><div class="tj">🙋 Tempahan saya</div><div id="senaraiSaya"></div></div>
+  </div>
+
+  <div id="vMinggu" style="display:none">
+    <div class="kad">
+      <div class="tj">🗓️ Jadual seminggu<span class="k" id="namaBilik2"></span></div>
+      <select id="pilihBilik2"></select>
+      <div class="hariBar" id="mingguBar" style="margin-top:8px"></div>
+      <div id="gridMinggu"></div>
+    </div>
+  </div>
+
+  <div class="kad">
+    <label>Nama anda</label><select id="nama"><option value="">Memuatkan…</option></select>
+  </div>
+  <div class="foot">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+</main>
+<div class="bar" id="bar"><div class="in"><div class="tx" id="barTx"></div><button class="btn utama" onclick="sahkan()">Tempah</button></div></div>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+
+<?!= include('Bersama') ?>
+<script>
+$('lnkUtama').href = pautan('');
+var HR = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
+var SLOT = [];
+(function () { for (var p = 1; p <= 14; p++) { var m = 450 + (p - 1) * 30 + (p > 4 ? 20 : 0); SLOT.push({ id: 'W' + p, nama: 'W' + p, masa: jamS(m) + '–' + jamS(m + 30) }); }
+  SLOT.push({ id: 'P1', nama: 'Petang 1', masa: '2.50–4.00' }, { id: 'P2', nama: 'Petang 2', masa: '4.00–6.00' }, { id: 'M', nama: 'Malam', masa: '8.00–10.00' }); })();
+function jamS(m) { var h = Math.floor(m / 60); return (h > 12 ? h - 12 : h) + '.' + dua(m % 60); }
+var DATA = { sumber: [], tempahan: [] }, BILIK = bacaLS('tempah_bilik') || 'surau', TARIKH = isoHariIni(), PILIH = [], NAMA = NAMA_GURU || '', MINGGU0 = null;
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function K(n) { return String(n || '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+function tarikhD(iso, d) { var t = iso.split('-'); return new Date(+t[0], +t[1] - 1, +t[2] + (d || 0)); }
+function ada() { return window.google && google.script && google.script.run; }
+function panggil(fn) { var a = [].slice.call(arguments, 1); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { no(new Error(e && e.message || e)); }); r[fn].apply(r, a); }); }
+
+/* ---------- data ---------- */
+function muat(paksa) {
+  if (!ada()) { toast('Tempahan hanya berfungsi dalam aplikasi EZDTHO.'); return; }
+  var dari = isoTarikh(tarikhD(isoHariIni(), -7)), hingga = isoTarikh(tarikhD(isoHariIni(), 60));
+  if (paksa) toast('Memuat semula…');
+  panggil('tempahData', dari, hingga).then(function (r) { DATA = r; lukis(); }).catch(function (e) { toast('Gagal memuat: ' + e.message, 6000); });
+}
+function muatNama() {
+  if (!ada()) return;
+  panggil('jadualSayaData', isoHariIni()).then(function (r) {
+    var n = r && r.jadual ? r.jadual.guru.map(function (g) { return g.nama; }).sort() : [];
+    $('nama').innerHTML = '<option value="">— Pilih nama anda —</option>' + n.map(function (x) { return '<option' + (K(x) === K(NAMA) ? ' selected' : '') + '>' + esc2(x) + '</option>'; }).join('') + '<option value="__lain">Lain-lain (taip nama)…</option>';
+    if (NAMA && n.every(function (x) { return K(x) !== K(NAMA); })) $('nama').insertAdjacentHTML('afterbegin', '<option selected>' + esc2(NAMA) + '</option>');
+  }).catch(function () { $('nama').innerHTML = '<option value="__lain">Taip nama…</option>'; });
+}
+$('nama').addEventListener('change', function () {
+  var v = this.value; if (v === '__lain') { v = (prompt('Nama anda:') || '').trim(); if (!v) return; this.insertAdjacentHTML('afterbegin', '<option selected>' + esc2(v) + '</option>'); }
+  NAMA = NAMA_GURU = v; simpanLS('saya_nama', v); $('lnkUtama').href = pautan(''); lukis();
+});
+
+/* ---------- lukis ---------- */
+function sumber(id) { return DATA.sumber.filter(function (s) { return s.id === id; })[0] || { nama: id, ik: '📍' }; }
+function lukis() {
+  $('bilik').innerHTML = DATA.sumber.map(function (s) { return '<button data-b="' + s.id + '" class="' + (s.id === BILIK ? 'on' : '') + '"><i>' + s.ik + '</i>' + esc2(s.nama) + '</button>'; }).join('') + '<button class="tambah" data-tambah="1"><i>＋</i>Tambah bilik / peralatan</button>';
+  $('namaBilik').textContent = sumber(BILIK).nama;
+  var h = ''; for (var i = 0; i < 14; i++) { var d = tarikhD(isoHariIni(), i); if (d.getDay() === 0 && i) continue; var iso = isoTarikh(d);
+    h += '<button data-d="' + iso + '" class="' + (iso === TARIKH ? 'on' : '') + '">' + HR[(d.getDay() + 6) % 7].slice(0, 3) + '<b>' + d.getDate() + '</b>' + BULAN[d.getMonth()].slice(0, 3) + '</button>'; }
+  $('hariBar').innerHTML = h + '<button data-pilihd="1">📅<b>…</b>Lain</button>';
+  var kini = new Date(), minit = kini.getHours() * 60 + kini.getMinutes(), hariIni = TARIKH === isoHariIni();
+  var milik = {}; DATA.tempahan.filter(function (t) { return t.sumber === BILIK && t.tarikh === TARIKH; }).forEach(function (t) { t.slot.forEach(function (s) { milik[s] = t; }); });
+  $('slot').innerHTML = SLOT.map(function (s) {
+    var t = milik[s.id], lepas = TARIKH < isoHariIni() || (hariIni && /^W/.test(s.id) && 450 + (+s.id.slice(1)) * 30 + (+s.id.slice(1) > 4 ? 20 : 0) <= minit);
+    var kls = t ? (K(t.nama) === K(NAMA) ? 'saya' : 'penuh') : (PILIH.indexOf(s.id) >= 0 ? 'pilih' : lepas ? 'lepas' : '');
+    return '<button data-s="' + s.id + '" class="' + kls + '" title="' + esc2(t ? t.nama + ' – ' + t.tujuan : s.masa) + '">' + s.nama + '<span>' + (t ? esc2(t.nama.replace(/^(Puan|Encik|Cik|Ustaz|Ustazah|Tuan)\s+/i, '').split(' ').slice(0, 2).join(' ')) : s.masa) + '</span></button>';
+  }).join('');
+  lukisBar(); lukisSaya(); lukisMinggu();
+}
+function lukisBar() {
+  var on = PILIH.length > 0; $('bar').classList.toggle('on', on); if (!on) return;
+  var urut = SLOT.filter(function (s) { return PILIH.indexOf(s.id) >= 0; });
+  $('barTx').innerHTML = '<b>' + esc2(sumber(BILIK).nama) + '</b><br>' + tHari(tarikhD(TARIKH)) + ' · ' + urut.map(function (s) { return s.nama; }).join(', ');
+}
+$('bilik').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.getAttribute('data-tambah')) { var n = (prompt('Nama bilik / peralatan baharu:') || '').trim(); if (!n) return; overlay(true, 'Menambah…');
+    panggil('tempahSumberTambah', n, '📍').then(function (s) { overlay(false); DATA.sumber = s; BILIK = s[s.length - 1].id; PILIH = []; lukis(); }).catch(function (er) { overlay(false); toast(er.message); }); return; }
+  BILIK = b.getAttribute('data-b'); simpanLS('tempah_bilik', BILIK); PILIH = []; lukis();
+});
+$('hariBar').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.getAttribute('data-pilihd')) { var v = prompt('Tarikh (YYYY-MM-DD):', TARIKH); if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return; TARIKH = v; }
+  else TARIKH = b.getAttribute('data-d');
+  PILIH = []; lukis();
+});
+$('slot').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return; var id = b.getAttribute('data-s');
+  if (b.classList.contains('penuh')) { var t = DATA.tempahan.filter(function (x) { return x.sumber === BILIK && x.tarikh === TARIKH && x.slot.indexOf(id) >= 0; })[0]; toast('Ditempah oleh <b>' + esc2(t.nama) + '</b>' + (t.tujuan ? '<br>' + esc2(t.tujuan) : ''), 4000); return; }
+  if (b.classList.contains('saya')) { lihat('saya'); return; }
+  if (b.classList.contains('lepas')) return;
+  var i = PILIH.indexOf(id); if (i >= 0) PILIH.splice(i, 1); else PILIH.push(id); lukis();
+});
+function sahkan() {
+  if (!NAMA) { toast('Pilih nama anda dahulu (bawah).'); $('nama').scrollIntoView({ behavior: 'smooth' }); return; }
+  var tujuan = prompt('Tujuan / kelas (cth "Usrah 4A", "Kelas Sejarah 5B"):', ''); if (tujuan === null) return;
+  overlay(true, 'Menempah…');
+  panggil('tempahBuat', { sumber: BILIK, tarikh: TARIKH, slot: SLOT.filter(function (s) { return PILIH.indexOf(s.id) >= 0; }).map(function (s) { return s.id; }), nama: NAMA, tujuan: tujuan })
+    .then(function (t) { overlay(false); DATA.tempahan.push(t); PILIH = []; lukis(); toast('✅ Ditempah: ' + esc2(sumber(t.sumber).nama) + ' · ' + t.slot.join(', '), 5000); tawarSokong(); })
+    .catch(function (e) { overlay(false); toast('❌ ' + e.message, 6000); muat(); });
+}
+
+/* ---------- tempahan saya ---------- */
+function lukisSaya() {
+  var s = DATA.tempahan.filter(function (t) { return K(t.nama) === K(NAMA) && t.tarikh >= isoHariIni(); }).sort(function (a, b) { return a.tarikh < b.tarikh ? -1 : a.tarikh > b.tarikh ? 1 : a.slot[0] < b.slot[0] ? -1 : 1; });
+  $('senaraiSaya').innerHTML = !NAMA ? '<div class="kosong">Pilih nama anda di bawah.</div>' : s.length ? s.map(function (t) { var b = sumber(t.sumber);
+    return '<div class="it"><div class="ik">' + b.ik + '</div><div class="tx"><b>' + esc2(b.nama) + '</b><span>' + esc2(tHari(tarikhD(t.tarikh))) + ' · ' + t.slot.join(', ') + (t.tujuan ? ' · ' + esc2(t.tujuan) : '') + '</span></div><button class="btn merah kecil" data-batal="' + t.id + '">Batal</button></div>'; }).join('') : '<div class="kosong">Tiada tempahan akan datang.</div>';
+}
+$('senaraiSaya').addEventListener('click', function (e) {
+  var id = e.target.getAttribute('data-batal'); if (!id || !confirm('Batalkan tempahan ini?')) return;
+  overlay(true, 'Membatalkan…');
+  panggil('tempahBatal', id, NAMA).then(function () { overlay(false); DATA.tempahan = DATA.tempahan.filter(function (t) { return t.id !== id; }); lukis(); toast('Tempahan dibatalkan.'); }).catch(function (er) { overlay(false); toast('❌ ' + er.message, 6000); });
+});
+
+/* ---------- seminggu ---------- */
+function lukisMinggu() {
+  var b2 = $('pilihBilik2'); if (!b2.options.length || b2.options.length !== DATA.sumber.length) b2.innerHTML = DATA.sumber.map(function (s) { return '<option value="' + s.id + '">' + s.ik + ' ' + esc2(s.nama) + '</option>'; }).join('');
+  b2.value = BILIK;
+  if (!MINGGU0) { var d = new Date(), h = d.getDay(); d.setDate(d.getDate() + (h === 0 ? 1 : h === 6 ? 2 : 1 - h)); MINGGU0 = isoTarikh(d); }
+  $('mingguBar').innerHTML = [-1, 0, 1, 2].map(function (k) { var d = tarikhD(MINGGU0, 0); d.setDate(d.getDate()); var m = tarikhD(isoHariIni(), 0), h = m.getDay(); m.setDate(m.getDate() + (h === 0 ? 1 : h === 6 ? 2 : 1 - h) + 7 * k); var iso = isoTarikh(m);
+    return '<button data-m="' + iso + '" class="' + (iso === MINGGU0 ? 'on' : '') + '">Minggu<b>' + m.getDate() + '</b>' + BULAN[m.getMonth()].slice(0, 3) + '</button>'; }).join('');
+  var hari = [0, 1, 2, 3, 4].map(function (i) { return isoTarikh(tarikhD(MINGGU0, i)); });
+  var peta = {}; DATA.tempahan.filter(function (t) { return t.sumber === BILIK && hari.indexOf(t.tarikh) >= 0; }).forEach(function (t) { t.slot.forEach(function (s) { peta[t.tarikh + s] = t; }); });
+  var h = '<table class="mg"><tr><th class="w"></th>' + hari.map(function (d, i) { return '<th>' + HR[i].slice(0, 3) + ' ' + tarikhD(d).getDate() + '</th>'; }).join('') + '</tr>';
+  SLOT.forEach(function (s) { h += '<tr><td class="w">' + s.nama.replace('Petang ', 'P') + '</td>' + hari.map(function (d) { var t = peta[d + s.id]; return t ? '<td class="' + (K(t.nama) === K(NAMA) ? 's' : 'p') + '" title="' + esc2(t.nama + ' – ' + t.tujuan) + '">' + esc2((t.tujuan || t.nama).slice(0, 18)) + '</td>' : '<td></td>'; }).join('') + '</tr>'; });
+  $('gridMinggu').innerHTML = h + '</table>'; $('namaBilik2').textContent = sumber(BILIK).nama;
+}
+$('pilihBilik2').addEventListener('change', function () { BILIK = this.value; simpanLS('tempah_bilik', BILIK); PILIH = []; lukis(); });
+$('mingguBar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; MINGGU0 = b.getAttribute('data-m'); lukisMinggu(); });
+
+/* ---------- tab ---------- */
+function lihat(t) {
+  document.querySelectorAll('#tab button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+  $('vTempah').style.display = t === 'tempah' ? '' : 'none'; $('vSaya').style.display = t === 'saya' ? '' : 'none'; $('vMinggu').style.display = t === 'minggu' ? '' : 'none';
+  if (t !== 'tempah') { PILIH = []; lukisBar(); }
+}
+$('tab').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) lihat(b.getAttribute('data-t')); });
+if (PARAM.bilik) BILIK = PARAM.bilik;
+DATA.sumber = [{ id: 'surau', nama: 'Surau Usamah bin Zaid', ik: '🕌' }]; lukis(); muat(); muatNama();
+</script>
+</body>
+</html>

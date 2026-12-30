@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · RPH Mingguan (AI) – jana RPH seminggu ikut templat sekolah · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPH Mingguan · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js"></script>
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --hijau: #16a34a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  main { max-width: 860px; margin: 0 auto; padding: 12px 14px 40px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .kad.ai { border-color: #ddd6fe; background: #faf8ff; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.hijau { background: var(--hijau); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); }
+  .btn.ungu { background: #6d28d9; color: #fff; } .btn.kecil { padding: 6px 10px; font-size: 12.5px; }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .muatnaik { display: block; border: 2px dashed #b6c3d6; border-radius: 12px; padding: 12px; text-align: center; cursor: pointer; color: var(--biru3); font-weight: 600; background: #f8fafc; margin-top: 6px; font-size: 13px; }
+  .muatnaik input { display: none; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], input[type=number], input[type=date], textarea, select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.45; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; } .grid2 > * { min-width: 0; }
+  .grid3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0 10px; } .grid3 > * { min-width: 0; }
+  .ses { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  .ses:last-child { border: 0; } .ses input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; accent-color: #0b2545; }
+  .ses .h { flex: 0 0 86px; font-size: 12px; color: var(--muted); line-height: 1.3; } .ses .h b { display: block; color: var(--ink); font-size: 13px; }
+  .ses .i { flex: 1; min-width: 0; font-size: 13.5px; } .ses .i b { display: block; } .ses .i span { font-size: 12px; color: var(--muted); }
+  .ses .x { border: 0; background: #fee2e2; color: #991b1b; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; flex-shrink: 0; }
+  .ses.mati { opacity: .45; }
+  .kumpSub { font-weight: 700; color: var(--biru); font-size: 13.5px; margin: 12px 0 2px; padding: 6px 10px; background: #f1f4fa; border-radius: 10px; display: flex; gap: 8px; align-items: center; }
+  .kumpSub .k { margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  table.kls { width: 100%; border-collapse: collapse; font-size: 13px; } table.kls td, table.kls th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.kls th { font-size: 11.5px; color: var(--muted); font-weight: 600; } table.kls input { padding: 7px 8px; font-size: 14px; }
+  .bahan { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .bahan .tt { font-weight: 700; color: var(--biru); display: flex; gap: 8px; align-items: center; }
+  .fail { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .fail span { background: #eef2ff; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  .fail span.ok { background: #dcfce7; color: #166534; } .fail a { color: #991b1b; text-decoration: none; margin-left: 4px; font-weight: 700; }
+  details.rph { border: 1px solid var(--line); border-radius: 12px; margin-top: 10px; background: #fff; }
+  details.rph > summary { cursor: pointer; padding: 12px; list-style: none; display: flex; gap: 10px; align-items: center; }
+  details.rph > summary::after { content: '▾'; margin-left: auto; color: var(--muted); } details.rph[open] > summary::after { content: '▴'; }
+  details.rph > summary .t { flex: 1; min-width: 0; } details.rph > summary .t b { display: block; font-size: 14px; } details.rph > summary .t span { font-size: 12px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  details.rph > div { padding: 0 12px 12px; }
+  .lc { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #dcfce7; color: #166534; flex-shrink: 0; } .lc.b { background: #f1f5f9; color: #64748b; }
+  #pratonton { overflow: auto; background: #e5e9f0; border-radius: 12px; padding: 10px; margin-top: 10px; max-height: 75vh; display: none; }
+  #pratonton .docx-wrapper { background: transparent; padding: 0; } #pratonton section.docx { box-shadow: 0 2px 8px rgba(0,0,0,.18); margin-bottom: 10px; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; } .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  .amaran { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; margin-top: 8px; line-height: 1.5; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>RPH Mingguan (AI)</b></div>
+<main>
+  <!-- 1. Minggu -->
+  <div class="kad">
+    <div class="tj"><span class="no">1</span>Minggu &amp; guru</div>
+    <div class="grid3">
+      <div><label>Tarikh Isnin minggu ini</label><input type="date" id="isnin"></div>
+      <div><label>Minggu ke-</label><input type="number" id="minggu" min="1" max="52"></div>
+      <div><label>Hari bekerja</label><select id="hariKerja"><option value="5">Isnin – Jumaat</option><option value="4">Isnin – Khamis</option></select></div>
+    </div>
+    <label>Nama guru</label><select id="guru"><option value="">Memuatkan jadual…</option></select>
+    <div class="sub" id="infoJadual" style="margin-top:6px"></div>
+  </div>
+
+  <!-- 2. Sesi PdPc -->
+  <div class="kad">
+    <div class="tj"><span class="no">2</span>Waktu PdPc minggu ini<span class="k" id="jumSes"></span></div>
+    <div class="sub">Daripada Jadual Saya. Nyahtanda waktu tanpa PdPc.</div>
+    <div id="senaraiSes"></div>
+    <details class="rph" style="margin-top:10px"><summary><div class="t"><b>＋ Tambah waktu / guna jadual kelas</b><span>Jika jadual anda tiada atau berbeza</span></div></summary><div>
+      <label class="muatnaik">📷 Baca jadual kelas / guru dengan AI (gambar / PDF)<input type="file" id="failJadual" accept="image/*,.pdf"></label>
+      <div class="grid3" style="margin-top:6px">
+        <div><label>Hari</label><select id="mHari"><option>Isnin</option><option>Selasa</option><option>Rabu</option><option>Khamis</option><option>Jumaat</option></select></div>
+        <div><label>Waktu (cth 5-6)</label><input type="text" id="mWaktu" placeholder="5-6"></div>
+        <div><label>Kelas</label><input type="text" id="mKelas" placeholder="4A"></div>
+      </div>
+      <label>Mata pelajaran</label><input type="text" id="mSubjek" placeholder="cth Sejarah" list="dlSubjek"><datalist id="dlSubjek"></datalist>
+      <div class="butang"><button class="btn garis kecil" onclick="tambahManual()">＋ Tambah waktu</button></div>
+    </div></details>
+  </div>
+
+  <!-- 3. Kelas -->
+  <div class="kad">
+    <div class="tj"><span class="no">3</span>Kelas &amp; bilangan murid</div>
+    <div class="sub">Diingat untuk minggu seterusnya. Digunakan untuk Kehadiran &amp; Refleksi.</div>
+    <table class="kls"><thead><tr><th style="width:70px">Kod</th><th>Nama kelas (dalam RPH)</th><th style="width:90px">Murid</th></tr></thead><tbody id="senaraiKelas"></tbody></table>
+  </div>
+
+  <!-- 4. Bahan -->
+  <div class="kad ai">
+    <div class="tj"><span class="no" style="background:#6d28d9">4</span>✨ Bahan rujukan setiap subjek</div>
+    <div class="sub">Muat naik DSKP &amp; RPT sekali – disimpan untuk minggu seterusnya.</div>
+    <div id="senaraiBahan"></div>
+    <div class="butang"><button class="btn ungu" id="btnJana" onclick="janaSemua()">✨ Jana RPH seminggu</button></div>
+    <div class="sub" id="tiadaAI" style="display:none;margin-top:6px">AI belum diaktifkan oleh admin.</div>
+  </div>
+
+  <!-- 5. Hasil -->
+  <div class="kad" id="kadHasil" style="display:none">
+    <div class="tj"><span class="no" style="background:#16a34a">5</span>RPH minggu ini<span class="k" id="jumHasil"></span></div>
+    <div class="sub">Tekan setiap RPH untuk semak &amp; ubah (satu baris = satu item). Kemas kini refleksi selepas PdPc jika perlu.</div>
+    <div id="senaraiHasil"></div>
+    <div class="butang">
+      <button class="btn utama" onclick="muatTurunMinggu()">⬇ DOCX seminggu</button>
+      <button class="btn garis" onclick="muatTurunHarian()">⬇ ZIP (satu fail sehari)</button>
+      <button class="btn garis" onclick="pratonton()">👁 Pratonton</button>
+    </div>
+    <div id="pratonton"></div>
+  </div>
+  <div class="foot">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+</main>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+
+<?!= include('Bersama') ?>
+<?!= include('RphTemplat') ?>
+<?!= include('Word') ?>
+<script>
+/* ======================= EZDTHO · RPH Mingguan (AI) ======================= */
+$('lnkUtama').href = pautan('');
+var HR = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
+var KLS = { A: 'AMANAH', B: 'BAKTI', C: 'CEKAL', D: 'DEDIKASI', G: 'GIGIH', H: 'HARMONI', I: 'IKHLAS', J: 'JUJUR', M: 'MULIA' };
+var JAD = null, SES = [], HASIL = bacaLS('rph_hasil') || {}, KELAS = bacaLS('rph_kelas') || {}, FAIL = {}, NOTA = bacaLS('rph_nota') || {}, AI_ADA = false;
+var MINGGU_RUJ = { isnin: '2026-11-16', minggu: 41 };      // contoh templat: Minggu 41 = 16 Nov 2026
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function K(n) { return String(n || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+function tarikhD(iso, d) { var t = iso.split('-'), x = new Date(+t[0], +t[1] - 1, +t[2] + d); return x; }
+function titik(x) { return dua(x.getDate()) + '.' + dua(x.getMonth() + 1) + '.' + x.getFullYear(); }
+function jamP(m) { var h = Math.floor(m / 60), n = m % 60; return (h > 12 ? h - 12 : h) + '.' + dua(n); }
+function sesiM(m) { return m < 720 ? 'pagi' : m < 780 ? 'tengah hari' : 'petang'; }
+function masaTeks(a, b) { return jamP(a) + ' – ' + jamP(b) + ' ' + sesiM(b); }
+function namaKelas(k) { return String(k).split('/').map(function (x) { var m = x.trim().match(/^(\d)\s*([A-Z])$/i); return m && KLS[m[2].toUpperCase()] ? m[1] + ' ' + KLS[m[2].toUpperCase()] : x.trim(); }).join(' / '); }
+function simpan() { simpanLS('rph_hasil', HASIL); simpanLS('rph_kelas', KELAS); simpanLS('rph_nota', NOTA); }
+
+/* ---------- 1. minggu ---------- */
+(function () {
+  var d = new Date(), h = d.getDay(); d.setDate(d.getDate() + (h === 0 ? 1 : h === 6 ? 2 : 1 - h));
+  $('isnin').value = isoTarikh(d); kiraMinggu();
+})();
+function kiraMinggu() {
+  var a = tarikhD(MINGGU_RUJ.isnin, 0), b = tarikhD($('isnin').value || MINGGU_RUJ.isnin, 0);
+  $('minggu').value = MINGGU_RUJ.minggu + Math.round((b - a) / 6048e5);
+}
+$('isnin').addEventListener('change', function () { var x = tarikhD(this.value, 0); if (x.getDay() !== 1) { x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); this.value = isoTarikh(x); } kiraMinggu(); lukisSes(); });
+$('hariKerja').addEventListener('change', lukisSes);
+
+/* ---------- jadual guru ---------- */
+function muatJadual() {
+  if (!(window.google && google.script && google.script.run)) { $('guru').innerHTML = '<option value="">(tiada jadual)</option>'; return; }
+  google.script.run.withSuccessHandler(function (r) {
+    JAD = r && r.jadual;
+    if (!JAD) { $('guru').innerHTML = '<option value="">(jadual belum diterbitkan)</option>'; $('infoJadual').textContent = 'Tambah waktu secara manual atau baca jadual kelas dengan AI di langkah 2.'; return; }
+    var nama = JAD.guru.map(function (g) { return g.nama; }).sort(); selarasNamaGuru(nama);
+    $('guru').innerHTML = '<option value="">— Pilih nama anda —</option>' + nama.map(function (n) { return '<option' + (K(n) === K(NAMA_GURU) ? ' selected' : '') + '>' + esc2(n) + '</option>'; }).join('');
+    $('infoJadual').textContent = (JAD.tajuk || 'Jadual') + (JAD.berkuatKuasa ? ' · berkuat kuasa ' + JAD.berkuatKuasa : '');
+    bina();
+  }).withFailureHandler(function (e) { $('guru').innerHTML = '<option value="">(gagal memuat jadual)</option>'; toast('Jadual: ' + (e && e.message || e)); }).jadualSayaData(isoHariIni());
+}
+$('guru').addEventListener('change', function () { NAMA_GURU = this.value; simpanLS('saya_nama', NAMA_GURU); $('lnkUtama').href = pautan(''); bina(); });
+function bukanPdp(b) { return !b[5] || b[5] === 'Semua kelas' || !/\d\s*[A-Z]/i.test(b[5]) || /perhimpunan|pengurusan|kaunseling|intervensi|tugas khas|bengkel/i.test(b[4] || b[3]); }
+function bina() {
+  var g = JAD && JAD.guru.filter(function (x) { return K(x.nama) === K($('guru').value); })[0];
+  var manual = SES.filter(function (s) { return s.manual; });
+  SES = (g ? g.blok.filter(function (b) { return !bukanPdp(b); }).map(function (b) {
+    return { id: b[0] + '-' + b[1] + '-' + K(b[5]).replace(/\W+/g, ''), d: b[0], p: b[1], len: b[2], subjek: b[4] || b[3], kelas: b[5], mula: b[6], tamat: b[7], on: true };
+  }) : []).concat(manual);
+  SES.sort(function (a, b) { return a.d - b.d || a.p - b.p; });
+  SES.forEach(function (s) { if (!KELAS[s.kelas]) KELAS[s.kelas] = { nama: namaKelas(s.kelas), bil: '' }; });
+  lukisSes(); lukisKelas(); lukisBahan(); lukisHasil();
+}
+
+/* ---------- 2. sesi ---------- */
+function lukisSes() {
+  var n = +$('hariKerja').value, subj = {}, html = '';
+  SES.forEach(function (s) { (subj[s.subjek] = subj[s.subjek] || []).push(s); });
+  Object.keys(subj).forEach(function (k) {
+    var on = subj[k].filter(function (s) { return s.on && s.d < n; }).length;
+    html += '<div class="kumpSub">📘 ' + esc2(k) + '<span class="k">' + on + ' RPH</span></div>' + subj[k].map(function (s) {
+      var t = tarikhD($('isnin').value, s.d), mati = s.d >= n;
+      return '<div class="ses' + (s.on && !mati ? '' : ' mati') + '"><input type="checkbox" data-id="' + s.id + '"' + (s.on && !mati ? ' checked' : '') + (mati ? ' disabled' : '') + '>' +
+        '<div class="h"><b>' + HR[s.d] + '</b>' + titik(t) + '</div><div class="i"><b>' + esc2(s.kelas) + ' · W' + s.p + (s.len > 1 ? '–' + (s.p + s.len - 1) : '') + '</b><span>' + (s.mula ? masaTeks(s.mula, s.tamat) : '') + '</span></div>' +
+        (s.manual ? '<button class="x" data-buang="' + s.id + '">✕</button>' : '') + '</div>';
+    }).join('');
+  });
+  $('senaraiSes').innerHTML = html || '<div class="sub" style="padding:10px 0">Pilih nama anda di langkah 1, atau tambah waktu secara manual.</div>';
+  $('jumSes').textContent = SES.filter(function (s) { return s.on && s.d < n; }).length + ' RPH';
+  $('dlSubjek').innerHTML = Object.keys(subj).map(function (k) { return '<option value="' + esc2(k) + '">'; }).join('');
+}
+$('senaraiSes').addEventListener('change', function (e) { var id = e.target.getAttribute('data-id'); if (!id) return; SES.forEach(function (s) { if (s.id === id) s.on = e.target.checked; }); lukisSes(); lukisBahan(); });
+$('senaraiSes').addEventListener('click', function (e) { var id = e.target.getAttribute('data-buang'); if (!id) return; SES = SES.filter(function (s) { return s.id !== id; }); lukisSes(); lukisKelas(); lukisBahan(); });
+function masaLalai(p) { return 450 + (p - 1) * 30 + (p > 4 ? 20 : 0); }
+function tambahSlot(hari, w1, w2, kelas, subjek, masa) {
+  var d = HR.indexOf(hari); if (d < 0 || !w1 || !kelas || !subjek) return false;
+  w2 = Math.max(w1, w2 || w1); kelas = String(kelas).replace(/\s+/g, '').toUpperCase().replace(/^(\d)([A-Z]+)$/, function (m, a, b) { var k = Object.keys(KLS).filter(function (x) { return KLS[x].indexOf(b) === 0; })[0]; return a + (k || b[0]); });
+  var s = { id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), d: d, p: w1, len: w2 - w1 + 1, subjek: subjek, kelas: kelas, mula: masaLalai(w1), tamat: masaLalai(w2) + 30, on: true, manual: true };
+  SES.push(s); if (!KELAS[kelas]) KELAS[kelas] = { nama: namaKelas(kelas), bil: '' }; return true;
+}
+function tambahManual() {
+  var w = $('mWaktu').value.split(/[-–]/).map(function (x) { return parseInt(x, 10); });
+  if (!tambahSlot($('mHari').value, w[0], w[1], $('mKelas').value.trim(), $('mSubjek').value.trim())) { toast('Isi hari, waktu, kelas & mata pelajaran.'); return; }
+  SES.sort(function (a, b) { return a.d - b.d || a.p - b.p; }); lukisSes(); lukisKelas(); lukisBahan(); toast('✓ Waktu ditambah.');
+}
+$('failJadual').addEventListener('change', function (e) {
+  var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!AI_ADA) { toast('AI belum diaktifkan.'); return; }
+  overlay(true, '✨ AI membaca jadual…');
+  failKeBahan(f).then(function (b) { return panggilAI('rphJadual', { fail: [b], guru: $('guru').value }); }).then(function (r) {
+    overlay(false); var n = 0;
+    (r.slot || []).forEach(function (x) { if (tambahSlot(x.hari, x.waktuMula, x.waktuTamat, x.kelas, x.subjek)) n++; });
+    SES.sort(function (a, b) { return a.d - b.d || a.p - b.p; }); lukisSes(); lukisKelas(); lukisBahan();
+    toast('✨ ' + n + ' waktu ditambah daripada jadual – semak.', 5000);
+  }).catch(function (er) { overlay(false); toast('AI gagal: ' + er.message, 6000); });
+});
+
+/* ---------- 3. kelas ---------- */
+function lukisKelas() {
+  var ada = {}; SES.forEach(function (s) { ada[s.kelas] = 1; });
+  $('senaraiKelas').innerHTML = Object.keys(ada).sort().map(function (k) {
+    return '<tr><td><b>' + esc2(k) + '</b></td><td><input type="text" data-kn="' + esc2(k) + '" value="' + esc2(KELAS[k].nama) + '"></td><td><input type="number" min="1" max="60" data-kb="' + esc2(k) + '" value="' + esc2(KELAS[k].bil) + '" placeholder="30"></td></tr>';
+  }).join('') || '<tr><td colspan="3" class="sub">Tiada kelas.</td></tr>';
+}
+$('senaraiKelas').addEventListener('input', function (e) {
+  var k = e.target.getAttribute('data-kn'), b = e.target.getAttribute('data-kb');
+  if (k) KELAS[k].nama = e.target.value; if (b) KELAS[b].bil = e.target.value; simpan();
+});
+
+/* ---------- 4. bahan ---------- */
+function subjekAktif() { var n = +$('hariKerja').value, o = {}; SES.forEach(function (s) { if (s.on && s.d < n) o[s.subjek] = 1; }); return Object.keys(o); }
+function lukisBahan() {
+  $('senaraiBahan').innerHTML = subjekAktif().map(function (sj, i) {
+    var simpanan = bacaLS('rph_bahan_' + sj) || [], baru = FAIL[sj] || [];
+    return '<div class="bahan"><div class="tt">📘 ' + esc2(sj) + '</div>' +
+      '<label class="muatnaik">📎 DSKP / RPT / poster program (boleh banyak)<input type="file" multiple data-sj="' + esc2(sj) + '" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,image/*"></label>' +
+      '<div class="fail">' + simpanan.map(function (f, j) { return '<span class="ok">✓ ' + esc2(f.nama) + ' <a href="#" data-bs="' + esc2(sj) + '" data-j="' + j + '">✕</a></span>'; }).join('') +
+      baru.map(function (f, j) { return '<span>' + esc2(f.nama) + ' <a href="#" data-bb="' + esc2(sj) + '" data-j="' + j + '">✕</a></span>'; }).join('') + '</div>' +
+      (simpanan.length || baru.length ? '' : '<div class="amaran">⚠ Tiada DSKP/RPT – AI akan guna pengetahuan umum KSSM (kurang tepat).</div>') +
+      '<label>Nota guru (pilihan) – cth topik minggu ini, program, fokus SPM</label><textarea rows="2" data-nota="' + esc2(sj) + '">' + esc2(NOTA[sj] || '') + '</textarea></div>';
+  }).join('') || '<div class="sub" style="margin-top:8px">Tiada waktu PdPc dipilih.</div>';
+}
+$('senaraiBahan').addEventListener('input', function (e) { var sj = e.target.getAttribute('data-nota'); if (sj) { NOTA[sj] = e.target.value; simpan(); } });
+$('senaraiBahan').addEventListener('click', function (e) {
+  var a = e.target.closest('a'); if (!a) return; e.preventDefault();
+  var sj = a.getAttribute('data-bs'), sb = a.getAttribute('data-bb'), j = +a.getAttribute('data-j');
+  if (sj) { var s = bacaLS('rph_bahan_' + sj) || []; s.splice(j, 1); simpanLS('rph_bahan_' + sj, s); }
+  if (sb) FAIL[sb].splice(j, 1);
+  lukisBahan();
+});
+$('senaraiBahan').addEventListener('change', function (e) {
+  var sj = e.target.getAttribute('data-sj'); if (!sj) return;
+  var fs = [].slice.call(e.target.files); e.target.value = '';
+  overlay(true, 'Membaca fail…');
+  Promise.all(fs.map(failKeBahan)).then(function (arr) {
+    overlay(false);
+    var tersimpan = bacaLS('rph_bahan_' + sj) || [];
+    arr.forEach(function (b) {
+      if (b.teks) { tersimpan = tersimpan.filter(function (x) { return x.nama !== b.nama; }); tersimpan.push(b); }
+      else (FAIL[sj] = FAIL[sj] || []).push(b);
+    });
+    if (!simpanLS('rph_bahan_' + sj, tersimpan)) { FAIL[sj] = (FAIL[sj] || []).concat(tersimpan); toast('Storan telefon penuh – fail digunakan untuk sesi ini sahaja.'); }
+    lukisBahan();
+  }).catch(function (er) { overlay(false); toast('Fail gagal dibaca: ' + er.message, 6000); });
+});
+function b64(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function pdfJs() { if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = document.querySelector('script[src*="lib/pdf.min.js"]') ? 'lib/pdf.worker.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; return window.pdfjsLib; }
+/* fail → {nama, teks} (PDF/Word/Excel berteks) atau {nama, b64, jenis} (gambar / PDF imbasan) */
+function failKeBahan(f) {
+  var nama = f.name;
+  if (/\.docx$/i.test(nama)) return f.arrayBuffer().then(JSZip.loadAsync).then(function (z) { return z.file('word/document.xml').async('string'); })
+    .then(function (x) { return { nama: nama, teks: x.replace(/<\/w:tc>/g, ' | ').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\n{3,}/g, '\n\n').slice(0, 400000) }; });
+  if (/\.(xlsx|xls|csv)$/i.test(nama)) return f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array' });
+    return { nama: nama, teks: wb.SheetNames.map(function (s) { return '## ' + s + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[s], { FS: ' | ' }); }).join('\n').slice(0, 400000) }; });
+  if (/\.txt$/i.test(nama)) return f.text().then(function (t) { return { nama: nama, teks: t.slice(0, 400000) }; });
+  if (/pdf/i.test(f.type) || /\.pdf$/i.test(nama)) return f.arrayBuffer().then(function (buf) {
+    var L = pdfJs(); if (!L) return { nama: nama, b64: b64(buf), jenis: 'application/pdf' };
+    return L.getDocument({ data: buf.slice(0) }).promise.then(function (doc) {
+      var hal = [], i = 0;
+      function satu() { if (++i > doc.numPages) return Promise.resolve(); return doc.getPage(i).then(function (p) { return p.getTextContent(); }).then(function (c) {
+        var y = null, baris = ''; c.items.forEach(function (t) { if (y !== null && Math.abs(t.transform[5] - y) > 3) baris += '\n'; baris += t.str + ' '; y = t.transform[5]; }); hal.push('[hlm ' + i + ']\n' + baris); return satu(); }); }
+      return satu().then(function () {
+        var teks = hal.join('\n').replace(/[ \t]+/g, ' ');
+        if (teks.replace(/\[hlm \d+\]|\s/g, '').length < 200 * Math.min(doc.numPages, 3)) {     // PDF imbasan → hantar fail
+          if (buf.byteLength > 9e6) throw new Error(nama + ' ialah PDF imbasan > 9 MB. Gunakan PDF berteks atau pecahkan fail.');
+          return { nama: nama, b64: b64(buf), jenis: 'application/pdf' };
+        }
+        return { nama: nama, teks: teks.slice(0, 400000) };
+      });
+    });
+  });
+  if (/^image\//.test(f.type)) return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { var im = new Image(); im.onload = function () {
+    var s = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    ok({ nama: nama, b64: c.toDataURL('image/jpeg', 0.85).split(',')[1], jenis: 'image/jpeg' }); }; im.src = r.result; }; r.readAsDataURL(f); });
+  return Promise.reject(new Error('Jenis fail tidak disokong: ' + nama));
+}
+
+/* ---------- AI ---------- */
+if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (r) { AI_ADA = !!(r && r.ada); $('tiadaAI').style.display = AI_ADA ? 'none' : ''; }).lawatanAIStatus();
+function panggilAI(tugas, data) { return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { no(new Error(e && e.message || e)); }).lawatanAI(tugas, data); }); }
+function kunciHasil(s) { return $('isnin').value + '|' + s.id; }
+function sesiAktif() { var n = +$('hariKerja').value; return SES.filter(function (s) { return s.on && s.d < n; }); }
+function pdpInfo(s) {
+  var t = tarikhD($('isnin').value, s.d), k = KELAS[s.kelas] || {};
+  return { id: s.id, hari: HR[s.d], tarikh: titik(t), kelas: k.nama || s.kelas, bil: +k.bil || 30, waktu: s.p + (s.len > 1 ? '–' + (s.p + s.len - 1) : ''), masa: s.mula ? masaTeks(s.mula, s.tamat) + ' (' + (s.len * 30) + ' minit)' : s.len * 30 + ' minit' };
+}
+function rptMinggu(sj, isn) { /* topik RPT (modul RPT) bagi minggu ini */
+  var r = bacaLS('rpt_' + String(sj).toUpperCase()); if (!r || !r.minggu) return '';
+  var m = r.minggu.filter(function (x) { return x.mula <= isn && isn <= (x.tamat || x.mula); })[0], b = m && r.baris[String(m.minggu) + '|' + m.mula];
+  return b ? 'Ikut RPT Minggu ' + m.minggu + ': ' + b.tema + ' | SK: ' + (b.sk || []).join('; ') + ' | SP: ' + (b.sp || []).join('; ') + (b.catatan ? ' | ' + b.catatan : '') : '';
+}
+function janaSemua(hanya) {
+  if (!AI_ADA) { toast('AI belum diaktifkan oleh admin.'); return; }
+  var ses = hanya ? [hanya] : sesiAktif(); if (!ses.length) { toast('Tiada waktu PdPc dipilih.'); return; }
+  var tiadaBil = ses.filter(function (s) { return !(+(KELAS[s.kelas] || {}).bil); }).map(function (s) { return s.kelas; });
+  if (tiadaBil.length && !confirm('Bilangan murid belum diisi untuk ' + tiadaBil.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ') + ' (anggap 30). Teruskan?')) return;
+  var subj = {}; ses.forEach(function (s) { (subj[s.subjek] = subj[s.subjek] || []).push(s); });
+  var kerja = []; Object.keys(subj).forEach(function (sj) { for (var i = 0; i < subj[sj].length; i += 4) kerja.push({ sj: sj, ses: subj[sj].slice(i, i + 4) }); });
+  var mg = $('minggu').value, isn = $('isnin').value, julat = titik(tarikhD(isn, 0)) + ' – ' + titik(tarikhD(isn, +$('hariKerja').value - 1)), sej = bacaLS('rph_sejarah') || {}, ok = 0, gagal = [];
+  kerja.reduce(function (pr, k, i) {
+    return pr.then(function () {
+      overlay(true, '✨ AI menulis RPH ' + k.sj + ' (' + (i + 1) + '/' + kerja.length + ')…');
+      var fail = (bacaLS('rph_bahan_' + k.sj) || []).concat(FAIL[k.sj] || []);
+      return panggilAI('rph', { subjek: k.sj, minggu: mg, julat: julat, guru: $('guru').value, nota: [NOTA[k.sj] || '', rptMinggu(k.sj, isn)].filter(Boolean).join('\n'), sebelum: sej[k.sj] || '', fail: fail, pdp: k.ses.map(pdpInfo) })
+        .then(function (r) {
+          (r.rph || []).forEach(function (x) { var s = k.ses.filter(function (y) { return y.id === x.id; })[0]; if (s) { HASIL[kunciHasil(s)] = x; ok++; sej[k.sj] = x.tajuk; } });
+          simpan(); simpanLS('rph_sejarah', sej); lukisHasil();
+        }).catch(function (e) { gagal.push(k.sj + ': ' + e.message); });
+    });
+  }, Promise.resolve()).then(function () {
+    overlay(false); lukisHasil();
+    toast(gagal.length ? '⚠ ' + ok + ' RPH siap; gagal: ' + gagal.join('; ') : '✨ ' + ok + ' RPH siap – semak & muat turun.', 8000);
+    if (ok) $('kadHasil').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+/* ---------- 5. hasil (sunting) ---------- */
+var MEDAN = [['tajuk', 'Bidang / Tema / Tajuk', 0], ['subTajuk', 'Sub tajuk (maks 3)', 1], ['sk', 'Standard Kandungan (maks 3)', 1], ['sp', 'Standard Pembelajaran (maks 3)', 1],
+  ['objektif', 'Objektif – di akhir PdPc, murid dapat (maks 5)', 1], ['aktiviti', 'Aktiviti (maks 8)', 1], ['bbm', 'BBM', 0], ['nilai', 'Nilai / EMK', 0], ['refleksi', 'Refleksi (maks 5)', 1]];
+function lukisHasil() {
+  var ses = sesiAktif(), ada = ses.filter(function (s) { return HASIL[kunciHasil(s)]; });
+  $('kadHasil').style.display = ada.length ? '' : 'none'; $('jumHasil').textContent = ada.length + '/' + ses.length + ' siap';
+  $('senaraiHasil').innerHTML = ses.map(function (s) {
+    var x = HASIL[kunciHasil(s)], p = pdpInfo(s);
+    return '<details class="rph"><summary><span class="lc' + (x ? '' : ' b') + '">' + (x ? '✓' : 'belum') + '</span><div class="t"><b>' + p.hari + ' ' + p.tarikh + ' · ' + esc2(s.kelas) + ' · W' + p.waktu + '</b><span>' + esc2(s.subjek) + (x ? ' — ' + esc2(x.tajuk) : '') + '</span></div></summary><div>' +
+      (x ? '<label>Kehadiran</label><input type="text" data-k="' + kunciHasil(s) + '" data-f="hadir" value="' + esc2(x.hadir || (p.bil + '/' + p.bil)) + '">' + MEDAN.map(function (m) {
+        var v = x[m[0]]; return '<label>' + m[1] + '</label>' + (m[2] ? '<textarea rows="' + Math.max(2, (v || []).length + 1) + '" data-k="' + kunciHasil(s) + '" data-f="' + m[0] + '">' + esc2((v || []).join('\n')) + '</textarea>'
+          : '<input type="text" data-k="' + kunciHasil(s) + '" data-f="' + m[0] + '" value="' + esc2(v || '') + '">');
+      }).join('') : '<div class="sub">Belum dijana.</div>') +
+      '<div class="butang"><button class="btn garis kecil" data-jana="' + s.id + '">✨ ' + (x ? 'Jana semula' : 'Jana') + ' RPH ini</button>' +
+      (x ? '<button class="btn garis kecil" data-lk="' + s.id + '">📝 Lembaran kerja</button>' : '') + '</div></div></details>';
+  }).join('');
+}
+$('senaraiHasil').addEventListener('input', function (e) {
+  var k = e.target.getAttribute('data-k'), f = e.target.getAttribute('data-f'); if (!k || !HASIL[k]) return;
+  var m = MEDAN.filter(function (x) { return x[0] === f; })[0];
+  HASIL[k][f] = m && m[2] ? e.target.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean) : e.target.value; simpan();
+});
+$('senaraiHasil').addEventListener('click', function (e) { var lk = e.target.getAttribute('data-lk'); if (lk) { lembaranKerja(lk); return; } });
+/* B. Lembaran kerja / kuiz daripada RPH → Word (soalan + skema guru) */
+function lembaranKerja(id) {
+  if (!AI_ADA) { toast('AI belum diaktifkan.'); return; }
+  var s = SES.filter(function (x) { return x.id === id; })[0], x = HASIL[kunciHasil(s)], p = pdpInfo(s); if (!x) return;
+  var jenis = prompt('Jenis soalan: campuran / objektif / struktur / KBAT', 'campuran'); if (jenis === null) return;
+  var bil = parseInt(prompt('Bilangan soalan:', '10'), 10) || 10;
+  overlay(true, '✨ AI menyediakan lembaran kerja…');
+  panggilAI('lembaranKerja', { subjek: s.subjek, kelas: p.kelas, jenis: jenis, bil: Math.min(30, bil), rph: { tajuk: x.tajuk, subTajuk: x.subTajuk, sk: x.sk, sp: x.sp, objektif: x.objektif } }).then(function (r) {
+    overlay(false);
+    var b = '';
+    b += WX.p(WX.r('LEMBARAN KERJA · ' + String(s.subjek).toUpperCase(), { b: true, sz: 14 }), { jc: 'center', after: 60 });
+    b += WX.p(WX.r(r.tajuk, { b: true }), { jc: 'center', after: 160 });
+    b += WX.p(WX.r('Nama: ……………………………………………………      Kelas: ' + p.kelas + '      Tarikh: ' + p.tarikh), { after: 160 });
+    b += WX.p(WX.r('Arahan: ', { b: true }) + WX.r(r.arahan), { after: 200 });
+    (r.soalan || []).forEach(function (q, i) { b += WX.p(WX.r((i + 1) + '.') + WX.tab() + WX.r(q.replace(/^\d+[.)]\s*/, '')), { ind: { l: 567, h: 567 }, tabs: [567], after: 120 }) + WX.kosong(2); });
+    var k = WX.p(WX.r('SKEMA JAWAPAN (GURU) · ' + r.tajuk, { b: true }), { after: 160 });
+    (r.jawapan || []).forEach(function (j, i) { k += WX.p(WX.r((i + 1) + '.') + WX.tab() + WX.r(j.replace(/^\d+[.)]\s*/, '')), { ind: { l: 567, h: 567 }, tabs: [567], after: 60 }); });
+    buatDocx([{ xml: b, kepala: true, kaki: true }, { xml: k, kepala: false, kaki: false }], 'Lembaran Kerja - ' + namaFailSelamat(s.subjek + ' ' + s.kelas + ' ' + r.tajuk) + '.docx');
+  }).catch(function (e) { overlay(false); toast('AI gagal: ' + e.message, 6000); });
+}
+$('senaraiHasil').addEventListener('click', function (e) { var id = e.target.getAttribute('data-jana'); if (!id) return; var s = SES.filter(function (x) { return x.id === id; })[0]; if (s) janaSemua(s); });
+
+/* ---------- DOCX ikut templat sekolah ---------- */
+function xe(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function isiJadual(s) {
+  var x = HASIL[kunciHasil(s)], p = pdpInfo(s), R = {};
+  var l = function (a, n) { a = (a || []).slice(); if (a.length > n) a = a.slice(0, n - 1).concat(a.slice(n - 1).join(' ')); return a; };
+  R[0] = p.tarikh; R[1] = p.hari.toUpperCase(); R[2] = p.kelas; R[3] = x.hadir || (p.bil + '/' + p.bil); R[4] = p.waktu; R[5] = p.masa.replace(/ \(\d+ minit\)/, '');
+  R[6] = String(s.subjek).toUpperCase(); R[7] = x.tajuk;
+  l(x.subTajuk, 3).forEach(function (v, i) { R[8 + i] = v; }); l(x.sk, 3).forEach(function (v, i) { R[11 + i] = v; }); l(x.sp, 3).forEach(function (v, i) { R[14 + i] = v; });
+  l(x.objektif, 5).forEach(function (v, i) { R[18 + i] = v; }); l(x.aktiviti, 8).forEach(function (v, i) { R[23 + i] = v; });
+  if (x.bbm) R[31] = 'BBM: ' + x.bbm; if (x.nilai) R[32] = 'Nilai / EMK: ' + x.nilai;
+  l(x.refleksi, 5).forEach(function (v, i) { R[33 + i] = v; });
+  return RPH_TEMPLAT.jadual.replace(/\{\{R(\d+)\}\}/g, function (m, k) { return xe(R[k] || ''); });
+}
+function binaDocx(senarai) {
+  var T = RPH_TEMPLAT, z = new JSZip();
+  Object.keys(T.fail).forEach(function (n) { z.file(n, T.fail[n], { base64: true }); });
+  var pecah = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  z.file('word/document.xml', T.kepala + '<w:body>' + senarai.map(function (s) { return T.pPautan + T.pKosong + isiJadual(s); }).join(pecah) + T.sect + '</w:body></w:document>');
+  return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+function namaGuruFail() { return K($('guru').value || NAMA_GURU || 'GURU').replace(/^(PUAN|ENCIK|CIK|USTAZ|USTAZAH|TUAN|DR\.?|HAJAH|HAJI)\s+/, '').replace(/\//g, ' ').replace(/[^A-Z0-9 ]+/g, '').replace(/\s+/g, '_'); }
+function siap() { var s = sesiAktif().filter(function (x) { return HASIL[kunciHasil(x)]; }); if (!s.length) toast('Tiada RPH siap.'); return s; }
+function muat(blob, nama) { var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); }
+function muatTurunMinggu() {
+  var s = siap(); if (!s.length) return;
+  binaDocx(s).then(function (b) { muat(b, namaGuruFail() + '_KPM-Guru - RPH MINGGU ' + $('minggu').value + ' (' + titik(tarikhD($('isnin').value, 0)) + ') FORMAT TABLE.docx'); toast('✅ ' + s.length + ' RPH dalam satu fail Word.'); tawarSokong(); });
+}
+function muatTurunHarian() {
+  var s = siap(); if (!s.length) return;
+  var hari = {}; s.forEach(function (x) { (hari[x.d] = hari[x.d] || []).push(x); });
+  var z = new JSZip();
+  Promise.all(Object.keys(hari).map(function (d) {
+    var t = tarikhD($('isnin').value, +d);
+    return binaDocx(hari[d]).then(function (b) { z.file(namaGuruFail() + '_KPM-Guru - MINGGU ' + $('minggu').value + ' ' + HR[d].toUpperCase() + ' ' + titik(t) + ' FORMAT TABLE.docx', b); });
+  })).then(function () { return z.generateAsync({ type: 'blob' }); }).then(function (b) { muat(b, 'RPH_MINGGU_' + $('minggu').value + '_' + namaGuruFail() + '.zip'); toast('✅ ZIP: ' + Object.keys(hari).length + ' fail (satu sehari).'); tawarSokong(); });
+}
+function pratonton() {
+  var s = siap(); if (!s.length) return; overlay(true, 'Menyediakan pratonton…');
+  binaDocx(s).then(function (b) { var box = $('pratonton'); box.style.display = 'block'; box.innerHTML = '';
+    return docx.renderAsync(b, box, null, { inWrapper: true, ignoreWidth: false, breakPages: true }).then(function () {
+      var w = box.clientWidth - 20, sec = box.querySelectorAll('section.docx'); sec.forEach(function (x) { var sk = Math.min(1, w / x.offsetWidth); x.style.zoom = sk; }); overlay(false); box.scrollIntoView({ behavior: 'smooth' }); });
+  }).catch(function (e) { overlay(false); toast('Pratonton gagal: ' + e.message); });
+}
+
+muatJadual(); lukisSes(); lukisBahan();
+</script>
+</body>
+</html>

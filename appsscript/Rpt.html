@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · RPT (Rancangan Pengajaran Tahunan) dengan AI · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPT (AI) · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px 14px 40px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .kad.ai { border-color: #ddd6fe; background: #faf8ff; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); } .btn.ungu { background: #6d28d9; color: #fff; } .btn.kecil { padding: 6px 10px; font-size: 12.5px; }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .muatnaik { display: block; border: 2px dashed #b6c3d6; border-radius: 12px; padding: 11px; text-align: center; cursor: pointer; color: var(--biru3); font-weight: 600; background: #f8fafc; margin-top: 8px; font-size: 13px; }
+  .muatnaik input { display: none; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], input[type=date], input[type=number], textarea, select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; line-height: 1.45; }
+  .grid3 { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 0 8px; } .grid3 > * { min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } .grid2 > * { min-width: 0; }
+  .fail { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .fail span { background: #eef2ff; border-radius: 999px; padding: 4px 10px; font-size: 12px; } .fail span.ok { background: #dcfce7; color: #166534; }
+  .mg { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 8px; max-height: 420px; overflow-y: auto; }
+  .mg .r { display: grid; grid-template-columns: 40px 1fr 100px; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); align-items: center; font-size: 12.5px; }
+  .mg .r:last-child { border: 0; } .mg .r b { font-size: 13px; } .mg .r .d { color: var(--muted); font-size: 11.5px; }
+  .mg .r select { padding: 5px 6px; font-size: 12.5px; } .mg .r input { padding: 5px 7px; font-size: 12.5px; grid-column: 2 / -1; }
+  .mg .r.Cuti { background: #fef2f2; } .mg .r.Peperiksaan { background: #fffbeb; } .mg .r.Program { background: #f0f9ff; }
+  .rp { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; padding: 10px; } .rp.Cuti { background: #fef2f2; } .rp.Peperiksaan { background: #fffbeb; }
+  .rp .h { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); } .rp .h b { color: var(--biru); font-size: 14px; }
+  .rp textarea { margin-top: 6px; font-size: 13px; padding: 7px 9px; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; } .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>RPT (AI)</b></div>
+<main>
+  <div class="kad">
+    <div class="tj"><span class="no">1</span>Mata pelajaran</div>
+    <div class="grid3"><div><label>Mata pelajaran</label><input type="text" data-f="subjek" placeholder="cth Sejarah" list="dlSubjek"><datalist id="dlSubjek"></datalist></div><div><label>Tingkatan</label><input type="text" data-f="ting" placeholder="4"></div><div><label>Tahun</label><input type="text" data-f="tahun"></div></div>
+    <div class="grid2"><div><label>Waktu seminggu</label><input type="text" data-f="waktu" placeholder="cth 3 waktu (90 minit)"></div><div><label>Guru</label><input type="text" data-f="guru"></div></div>
+  </div>
+
+  <div class="kad ai">
+    <div class="tj"><span class="no" style="background:#6d28d9">2</span>DSKP</div>
+    <div class="sub">Muat naik DSKP (PDF / Word). DSKP yang pernah dimuat naik di RPH Mingguan digunakan terus.</div>
+    <label class="muatnaik">📎 DSKP<input type="file" id="failDskp" multiple accept=".pdf,.docx,.xlsx,.txt"></label>
+    <div class="fail" id="senaraiDskp"></div>
+  </div>
+
+  <div class="kad ai">
+    <div class="tj"><span class="no" style="background:#6d28d9">3</span>Takwim persekolahan<span class="k" id="jumMinggu"></span></div>
+    <div class="sub">Muat naik takwim (PDF / gambar / Excel) – AI senaraikan setiap minggu. Atau jana manual, kemudian tanda minggu cuti / peperiksaan.</div>
+    <label class="muatnaik">📅 Takwim → AI baca<input type="file" id="failTakwim" multiple accept=".pdf,.docx,.xlsx,.xls,image/*"></label>
+    <details class="lagi"><summary>Atau jana minggu secara manual</summary>
+      <div class="grid2"><div><label>Isnin minggu pertama</label><input type="date" id="mMula"></div><div><label>Bilangan minggu</label><input type="number" id="mBil" value="42" min="1" max="53"></div></div>
+      <div class="butang"><button class="btn garis kecil" onclick="janaManual()">Jana senarai minggu</button></div>
+    </details>
+    <div class="mg" id="minggu" style="display:none"></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no" style="background:#16a34a">4</span>RPT<span class="k" id="jumRpt"></span></div>
+    <label>Nota (pilihan)</label><input type="text" data-f="nota" placeholder="cth fokus KBAT, Bab 7 dipendekkan, projek kerja kursus Minggu 20–24">
+    <div class="butang"><button class="btn ungu" onclick="janaRpt()">✨ Jana RPT lengkap</button></div>
+    <div id="rpt"></div>
+    <div class="butang" id="bMuat" style="display:none"><button class="btn utama" onclick="word()">⬇ Word</button><button class="btn garis" onclick="excel()">⬇ Excel</button></div>
+    <div class="sub" id="tiadaAI" style="display:none;margin-top:6px">AI belum diaktifkan oleh admin.</div>
+  </div>
+  <div class="foot">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+</main>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+<?!= include('Bersama') ?>
+<?!= include('Word') ?>
+<script>
+$('lnkUtama').href = pautan('');
+var JENIS = ['PdP', 'Cuti', 'Peperiksaan', 'Program'];
+var D = Object.assign({ subjek: '', ting: '', tahun: String(new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0)), waktu: '', guru: NAMA_GURU || '', nota: '', minggu: [], baris: {} }, bacaLS('rpt_draf') || {});
+var DSKP_BARU = [], AI_ADA = false;
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function simpan() { simpanLS('rpt_draf', D); simpanLS('rpt_' + (D.subjek || '').toUpperCase(), { minggu: D.minggu, baris: D.baris, tahun: D.tahun, ting: D.ting }); }
+function tk(iso) { var d = bacaTarikh(iso); return d ? d.getDate() + '.' + (d.getMonth() + 1) + '.' + String(d.getFullYear()).slice(2) : ''; }
+function isi() { document.querySelectorAll('[data-f]').forEach(function (el) { el.value = D[el.getAttribute('data-f')] || ''; }); lukisDskp(); lukisMinggu(); lukisRpt(); }
+document.querySelector('main').addEventListener('input', function (e) {
+  var f = e.target.getAttribute('data-f'); if (f) { D[f] = e.target.value; if (f === 'subjek') lukisDskp(); simpan(); return; }
+  var i = e.target.getAttribute('data-mi'), k = e.target.getAttribute('data-mk'); if (i != null) { D.minggu[+i][k] = e.target.value; simpan(); if (k === 'jenis') lukisMinggu(); return; }
+  var b = e.target.getAttribute('data-b'), bk = e.target.getAttribute('data-bk'); if (b != null) { var x = D.baris[b] = D.baris[b] || {}; x[bk] = bk === 'tema' || bk === 'catatan' ? e.target.value : e.target.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); simpan(); }
+});
+document.querySelector('main').addEventListener('change', function (e) { if (e.target.getAttribute('data-mk') === 'jenis') { D.minggu[+e.target.getAttribute('data-mi')].jenis = e.target.value; simpan(); lukisMinggu(); lukisRpt(); } });
+
+/* ---------- DSKP (dikongsi dengan RPH: rph_bahan_<subjek>) ---------- */
+function kunciDskp() { return 'rph_bahan_' + (D.subjek || '').trim(); }
+function lukisDskp() {
+  var s = D.subjek ? (bacaLS(kunciDskp()) || []) : [];
+  $('senaraiDskp').innerHTML = s.map(function (f) { return '<span class="ok">✓ ' + esc2(f.nama) + '</span>'; }).join('') + DSKP_BARU.map(function (f) { return '<span>' + esc2(f.nama) + '</span>'; }).join('');
+}
+function pdfJs() { if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = document.querySelector('script[src*="lib/pdf.min.js"]') ? 'lib/pdf.worker.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; return window.pdfjsLib; }
+function b64(buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function keBahan(f) {
+  var nama = f.name;
+  if (/\.docx$/i.test(nama)) return f.arrayBuffer().then(JSZip.loadAsync).then(function (z) { return z.file('word/document.xml').async('string'); }).then(function (x) { return { nama: nama, teks: x.replace(/<\/w:tc>/g, ' | ').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').slice(0, 400000) }; });
+  if (/\.(xlsx|xls|csv)$/i.test(nama)) return f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array' }); return { nama: nama, teks: wb.SheetNames.map(function (s) { return '## ' + s + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[s], { FS: ' | ' }); }).join('\n').slice(0, 300000) }; });
+  if (/\.txt$/i.test(nama)) return f.text().then(function (t) { return { nama: nama, teks: t.slice(0, 400000) }; });
+  if (/^image\//.test(f.type)) return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { var im = new Image(); im.onload = function () { var s = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok({ nama: nama, b64: c.toDataURL('image/jpeg', 0.88).split(',')[1], jenis: 'image/jpeg' }); }; im.src = r.result; }; r.readAsDataURL(f); });
+  return f.arrayBuffer().then(function (buf) {
+    var L = pdfJs(); if (!L) return { nama: nama, b64: b64(buf), jenis: 'application/pdf' };
+    return L.getDocument({ data: buf.slice(0) }).promise.then(function (doc) { var hal = [], i = 0;
+      function satu() { if (++i > doc.numPages) return Promise.resolve(); return doc.getPage(i).then(function (p) { return p.getTextContent(); }).then(function (c) { var y = null, b = ''; c.items.forEach(function (t) { if (y !== null && Math.abs(t.transform[5] - y) > 3) b += '\n'; b += t.str + ' '; y = t.transform[5]; }); hal.push('[hlm ' + i + ']\n' + b); return satu(); }); }
+      return satu().then(function () { var t = hal.join('\n'); if (t.replace(/\[hlm \d+\]|\s/g, '').length < 200 * Math.min(doc.numPages, 3)) { if (buf.byteLength > 9e6) throw new Error(nama + ' ialah PDF imbasan > 9 MB.'); return { nama: nama, b64: b64(buf), jenis: 'application/pdf' }; } return { nama: nama, teks: t.slice(0, 400000) }; });
+    });
+  });
+}
+$('failDskp').addEventListener('change', function (e) {
+  if (!D.subjek.trim()) { toast('Isi mata pelajaran dahulu.'); e.target.value = ''; return; }
+  var fs = [].slice.call(e.target.files); e.target.value = ''; overlay(true, 'Membaca DSKP…');
+  Promise.all(fs.map(keBahan)).then(function (arr) { overlay(false); var s = bacaLS(kunciDskp()) || [];
+    arr.forEach(function (b) { if (b.teks) { s = s.filter(function (x) { return x.nama !== b.nama; }); s.push(b); } else DSKP_BARU.push(b); });
+    if (!simpanLS(kunciDskp(), s)) DSKP_BARU = DSKP_BARU.concat(s); lukisDskp(); toast('✓ DSKP dibaca' + (arr.some(function (b) { return b.teks; }) ? ' & disimpan untuk RPT/RPH.' : '.')); })
+    .catch(function (er) { overlay(false); toast('Gagal: ' + er.message, 6000); });
+});
+function bahanDskp() { return (D.subjek ? bacaLS(kunciDskp()) || [] : []).concat(DSKP_BARU); }
+
+/* ---------- takwim → minggu ---------- */
+function lukisMinggu() {
+  var m = D.minggu; $('minggu').style.display = m.length ? '' : 'none';
+  $('jumMinggu').textContent = m.length ? m.filter(function (x) { return x.jenis === 'PdP'; }).length + ' minggu PdP / ' + m.length : '';
+  $('minggu').innerHTML = m.map(function (x, i) { return '<div class="r ' + esc2(x.jenis) + '"><b>M' + (x.minggu || '–') + '</b><div class="d">' + tk(x.mula) + ' – ' + tk(x.tamat) + '</div><select data-mi="' + i + '" data-mk="jenis">' + JENIS.map(function (j) { return '<option' + (j === x.jenis ? ' selected' : '') + '>' + j + '</option>'; }).join('') + '</select><input type="text" data-mi="' + i + '" data-mk="catatan" value="' + esc2(x.catatan || '') + '" placeholder="Catatan (cuti / program)"></div>'; }).join('');
+}
+$('failTakwim').addEventListener('change', function (e) {
+  if (!AI_ADA) { toast('AI belum diaktifkan – guna jana manual.'); e.target.value = ''; return; }
+  var fs = [].slice.call(e.target.files); e.target.value = ''; overlay(true, '✨ AI membaca takwim…');
+  Promise.all(fs.map(keBahan)).then(function (fail) { return panggil('lawatanAI', 'rptTakwim', { fail: fail, tahun: D.tahun, kumpulan: 'Kumpulan B (Isnin–Jumaat), Kuala Lumpur' }); })
+    .then(function (r) { overlay(false); D.minggu = (r.minggu || []).map(function (x) { return { minggu: x.minggu, mula: x.mula, tamat: x.tamat, jenis: JENIS.indexOf(x.jenis) >= 0 ? x.jenis : 'PdP', catatan: x.catatan || '' }; }); simpan(); lukisMinggu(); toast('✨ ' + D.minggu.length + ' minggu – semak cuti & peperiksaan.', 6000); })
+    .catch(function (er) { overlay(false); toast('AI gagal: ' + er.message, 7000); });
+});
+function janaManual() {
+  var m = $('mMula').value, n = +$('mBil').value || 42; if (!m) { toast('Pilih tarikh Isnin minggu pertama.'); return; }
+  if (D.minggu.length && !confirm('Ganti senarai minggu sedia ada?')) return;
+  D.minggu = []; for (var i = 0; i < n; i++) { var a = bacaTarikh(m); a.setDate(a.getDate() + 7 * i); var b = new Date(a); b.setDate(b.getDate() + 4); D.minggu.push({ minggu: i + 1, mula: isoTarikh(a), tamat: isoTarikh(b), jenis: 'PdP', catatan: '' }); }
+  simpan(); lukisMinggu(); toast('✓ ' + n + ' minggu dijana – tanda minggu cuti & peperiksaan.');
+}
+
+/* ---------- AI ---------- */
+function panggil(fn) { var a = [].slice.call(arguments, 1); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { no(new Error(e && e.message || e)); }); r[fn].apply(r, a); }); }
+if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (r) { AI_ADA = !!(r && r.ada); $('tiadaAI').style.display = AI_ADA ? 'none' : ''; }).lawatanAIStatus(); else $('tiadaAI').style.display = '';
+function kunciB(x) { return String(x.minggu) + '|' + x.mula; }
+function janaRpt() {
+  if (!AI_ADA) { toast('AI belum diaktifkan.'); return; }
+  if (!D.subjek.trim() || !D.ting.trim()) { toast('Isi mata pelajaran & tingkatan.'); return; }
+  if (!D.minggu.length) { toast('Sediakan senarai minggu (takwim) dahulu.'); return; }
+  var fail = bahanDskp(); if (!fail.length && !confirm('Tiada DSKP – AI guna pengetahuan umum KSSM (kurang tepat). Teruskan?')) return;
+  var bukanCuti = D.minggu.filter(function (x) { return x.jenis !== 'Cuti'; }), sep = Math.ceil(bukanCuti.length / 2), bah = [bukanCuti.slice(0, sep), bukanCuti.slice(sep)].filter(function (x) { return x.length; });
+  var sebelum = '', ok = 0;
+  bah.reduce(function (pr, mg, i) { return pr.then(function () {
+    overlay(true, '✨ AI menulis RPT bahagian ' + (i + 1) + '/' + bah.length + ' (' + mg.length + ' minggu)…');
+    return panggil('lawatanAI', 'rpt', { subjek: D.subjek, ting: D.ting, tahun: D.tahun, waktu: D.waktu, nota: D.nota, bahagian: (i + 1) + ' daripada ' + bah.length, sebelum: sebelum, fail: fail,
+      minggu: mg.map(function (x) { return { minggu: x.minggu, mula: x.mula, tamat: x.tamat, jenis: x.jenis, catatan: x.catatan }; }) })
+      .then(function (r) { (r.baris || []).forEach(function (b) { var m = mg.filter(function (x) { return x.minggu === b.minggu; })[0]; if (m) { D.baris[kunciB(m)] = { tema: b.tema, sk: b.sk, sp: b.sp, catatan: b.catatan }; ok++; sebelum = b.tema + ' · ' + (b.sp || []).slice(-1).join(''); } }); simpan(); lukisRpt(); });
+  }); }, Promise.resolve()).then(function () { overlay(false); toast('✨ RPT ' + ok + ' minggu siap – semak & muat turun.', 6000); $('rpt').scrollIntoView({ behavior: 'smooth' }); })
+    .catch(function (e) { overlay(false); toast('AI gagal: ' + e.message, 7000); });
+}
+function lukisRpt() {
+  var ada = D.minggu.filter(function (x) { return D.baris[kunciB(x)]; }).length;
+  $('jumRpt').textContent = ada ? ada + ' / ' + D.minggu.filter(function (x) { return x.jenis !== 'Cuti'; }).length + ' minggu' : ''; $('bMuat').style.display = ada ? '' : 'none';
+  $('rpt').innerHTML = !ada ? '' : D.minggu.map(function (x) { var b = D.baris[kunciB(x)], k = kunciB(x);
+    if (x.jenis === 'Cuti') return '<div class="rp Cuti"><div class="h"><b>M' + (x.minggu || '–') + '</b>' + tk(x.mula) + ' – ' + tk(x.tamat) + ' · ' + esc2(x.catatan || 'CUTI') + '</div></div>';
+    if (!b) return '<div class="rp"><div class="h"><b>M' + x.minggu + '</b>' + tk(x.mula) + ' – ' + tk(x.tamat) + ' · belum dijana</div></div>';
+    return '<details class="rp ' + esc2(x.jenis) + '"><summary class="h" style="cursor:pointer;list-style:none"><b>M' + x.minggu + '</b>' + tk(x.mula) + ' – ' + tk(x.tamat) + ' · ' + esc2(b.tema) + '</summary>' +
+      '<textarea rows="1" data-b="' + k + '" data-bk="tema">' + esc2(b.tema) + '</textarea><textarea rows="2" data-b="' + k + '" data-bk="sk" placeholder="Standard Kandungan">' + esc2((b.sk || []).join('\n')) + '</textarea>' +
+      '<textarea rows="3" data-b="' + k + '" data-bk="sp" placeholder="Standard Pembelajaran">' + esc2((b.sp || []).join('\n')) + '</textarea><textarea rows="1" data-b="' + k + '" data-bk="catatan" placeholder="Catatan">' + esc2(b.catatan || '') + '</textarea></details>';
+  }).join('');
+}
+
+/* ---------- muat turun ---------- */
+function barisRpt() { return D.minggu.map(function (x) { var b = D.baris[kunciB(x)] || {}, cuti = x.jenis === 'Cuti';
+  return { m: x.minggu ? 'M' + x.minggu : '', t: tk(x.mula) + ' – ' + tk(x.tamat), cuti: cuti, tema: cuti ? (x.catatan || 'CUTI').toUpperCase() : (b.tema || ''), sk: cuti ? [] : b.sk || [], sp: cuti ? [] : b.sp || [], c: cuti ? '' : [x.catatan, b.catatan].filter(Boolean).join(' · ') }; }); }
+function tajuk() { return 'RANCANGAN PENGAJARAN TAHUNAN ' + D.subjek.toUpperCase() + ' TINGKATAN ' + D.ting + ' TAHUN ' + D.tahun; }
+function word() {
+  var W = [1100, 1700, 2600, 3200, 4400, 2240], p = function (t, o) { return WX.p(WX.r(t, o), { after: 0 }); };
+  var h = ['MINGGU', 'TARIKH', 'TEMA / TAJUK', 'STANDARD KANDUNGAN', 'STANDARD PEMBELAJARAN', 'CATATAN'].map(function (t) { return { c: WX.p(WX.r(t, { b: true, sz: 9 }), { jc: 'center', after: 0 }), bg: 'D9E2F3', va: 'center' }; });
+  var rows = [h].concat(barisRpt().map(function (r) {
+    if (r.cuti) return [{ c: p(r.m, { sz: 9 }), bg: 'FDE2E2' }, { c: p(r.t, { sz: 9 }), bg: 'FDE2E2' }, { c: WX.p(WX.r(r.tema, { b: true, sz: 9 }), { jc: 'center', after: 0 }), span: 4, bg: 'FDE2E2' }];
+    var l = function (a) { return a.length ? a.map(function (s) { return p(s, { sz: 9 }); }).join('') : '<w:p/>'; };
+    return [{ c: p(r.m, { sz: 9, b: true }) }, { c: p(r.t, { sz: 9 }) }, { c: p(r.tema, { sz: 9, b: true }) }, { c: l(r.sk) }, { c: l(r.sp) }, { c: p(r.c, { sz: 8.5 }) }];
+  }));
+  var x = WX.p(WX.r(tajuk(), { b: true, sz: 12 }), { jc: 'center', after: 40 }) + WX.p(WX.r(SEKOLAH.nama + (D.guru ? ' · Guru: ' + D.guru : ''), { sz: 9.5 }), { jc: 'center', after: 160 }) + WX.tbl(rows, W, { grid: true, hdr: true, utuh: true, pad: 70 });
+  buatDocx([{ xml: x, kepala: false, kaki: false, land: true, mar: { t: 720, b: 720, l: 720, r: 720, h: 400, f: 400 } }], 'RPT ' + namaFailSelamat(D.subjek + ' T' + D.ting + ' ' + D.tahun) + '.docx');
+}
+function excel() {
+  var aoa = [[tajuk()], [SEKOLAH.nama], [], ['MINGGU', 'TARIKH', 'TEMA / TAJUK', 'STANDARD KANDUNGAN', 'STANDARD PEMBELAJARAN', 'CATATAN']].concat(barisRpt().map(function (r) { return [r.m, r.t, r.tema, r.sk.join('\n'), r.sp.join('\n'), r.c]; }));
+  var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 8 }, { wch: 16 }, { wch: 28 }, { wch: 40 }, { wch: 60 }, { wch: 26 }];
+  var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'RPT'); XLSX.writeFile(wb, 'RPT ' + namaFailSelamat(D.subjek + ' T' + D.ting + ' ' + D.tahun) + '.xlsx'); tawarSokong();
+}
+/* senarai subjek daripada jadual guru (jika ada) */
+if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (r) {
+  if (r && r.jadual) selarasNamaGuru(r.jadual.guru.map(function (x) { return x.nama; }));
+  var g = r && r.jadual && r.jadual.guru.filter(function (x) { return x.nama.toUpperCase() === String(NAMA_GURU).toUpperCase(); })[0]; if (!g) return;
+  var s = {}; g.blok.forEach(function (b) { if (b[5] && b[5] !== 'Semua kelas') s[b[4] || b[3]] = 1; }); $('dlSubjek').innerHTML = Object.keys(s).map(function (k) { return '<option value="' + esc2(k) + '">'; }).join('');
+  if (!D.subjek && Object.keys(s).length === 1) { D.subjek = Object.keys(s)[0]; isi(); }
+}).jadualSayaData(isoHariIni());
+isi();
+</script>
+</body>
+</html>

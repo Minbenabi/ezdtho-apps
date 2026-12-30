@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Admin (hari jadi guru) · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --biru: #0b2545; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 14px 40px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  .k.ok { color: #047857; } .k.x { color: #b91c1c; }
+  input[type=text], input[type=password], textarea { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  .g { display: grid; grid-template-columns: 1fr 150px 74px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .g input { padding: 7px 8px; font-size: 14px; } .g .hb { font-size: 12px; font-weight: 600; color: #065f46; text-align: right; } .g .hb.x { color: #b91c1c; }
+  .cari { margin-bottom: 6px; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  @media (max-width: 520px) { .g { grid-template-columns: 1fr 120px; } .g .hb { grid-column: 2; text-align: left; margin-top: -4px; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>Admin</b></div>
+<main>
+  <div class="kad" id="kadPin">
+    <div class="tj">🔐 PIN admin</div>
+    <div class="sub">PIN ditetapkan dalam Apps Script → Project Settings → Script Properties → <b>ADMIN_PIN</b>.</div>
+    <input type="password" id="pin" inputmode="numeric" placeholder="PIN" style="margin-top:8px">
+    <div class="butang"><button class="btn utama" style="flex:1" onclick="masuk()">Masuk</button></div>
+  </div>
+
+  <div id="isi" style="display:none">
+    <div class="kad" id="kadAI">
+      <div class="tj">🔑 Kunci AI<span class="k" id="aiStatus">…</span></div>
+      <div class="sub" id="aiInfo">Kunci Anthropic untuk semua ciri ✨ AI (RPH, RPT, Ulasan, Testimonial…).</div>
+      <label>Kunci API baharu</label>
+      <input type="password" id="aiKunci" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+      <div class="sub" style="margin-top:6px">Dapatkan di <b>console.anthropic.com</b> → API Keys → Create Key. Kunci diuji dahulu; hanya kunci yang sah disimpan. Kunci penuh tidak dipaparkan semula.</div>
+      <div class="butang"><button class="btn utama" style="flex:1" onclick="aiSimpan()">💾 Simpan &amp; uji</button><button class="btn garis" onclick="aiUji()">Uji kunci semasa</button></div>
+      <div class="butang" style="margin-top:6px"><button class="btn garis" style="color:#b91c1c !important;border-color:#fecaca !important" onclick="aiPadam()">Padam kunci</button></div>
+    </div>
+    <div class="kad">
+      <div class="tj">🎂 Hari jadi guru<span class="k" id="jum"></span></div>
+      <div class="sub">Isi <b>No. KP</b> (cth 760512-14-5678) atau tarikh lahir (12/05/1976). 🔒 Hanya <b>hari &amp; bulan</b> disimpan – No. KP &amp; tahun tidak dihantar ke pelayan.</div>
+      <label>Tampal sekaligus (pilihan) – satu baris: Nama | No. KP</label>
+      <textarea id="tampal" rows="3" placeholder="AHMAD BIN ALI | 760512-14-5678"></textarea>
+      <div class="butang"><button class="btn garis" onclick="padan()">↘ Padankan dengan senarai</button></div>
+    </div>
+    <div class="kad">
+      <input type="text" class="cari" id="cari" placeholder="🔍 Cari nama…">
+      <div id="senarai"></div>
+      <div class="butang"><button class="btn utama" style="flex:1" onclick="simpan()">💾 Simpan hari jadi</button></div>
+    </div>
+  </div>
+  <div class="foot">© 2026 EZDTHO · SistemGuru.My</div>
+</main>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+<?!= include('Bersama') ?>
+<script>
+$('lnkUtama').href = pautan('');
+var PIN = '', GURU = [], HB = {};      // HB: nama → 'MM-DD'
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function K(n) { return String(n || '').toUpperCase().replace(/^(PUAN|ENCIK|CIK|USTAZ|USTAZAH|TUAN|DR\.?|HAJI|HAJAH|PN\.?|EN\.?)\s+/, '').replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim(); }
+function panggil(fn) { var a = [].slice.call(arguments, 1); return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { no(new Error(e && e.message || e)); }); r[fn].apply(r, a); }); }
+/* No. KP / tarikh → 'MM-DD' (hanya hari & bulan) */
+function keHB(v) {
+  v = String(v || '').trim(); if (!v) return null;
+  var d = v.replace(/\D/g, ''), m;
+  if (/^\d{6}-?\d{2}-?\d{4}$/.test(v) || d.length === 12) { var bb = +d.slice(2, 4), hh = +d.slice(4, 6); return bb >= 1 && bb <= 12 && hh >= 1 && hh <= 31 ? dua(bb) + '-' + dua(hh) : 'x'; }
+  if ((m = v.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-]\d{2,4})?$/))) return +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31 ? dua(+m[2]) + '-' + dua(+m[1]) : 'x';
+  if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return m[2] + '-' + m[3];
+  if ((m = v.match(/^(\d{1,2})\s+([A-Za-z]+)/))) { var i = BULAN.findIndex(function (b) { return b.slice(0, 3).toLowerCase() === m[2].slice(0, 3).toLowerCase(); }); return i >= 0 ? dua(i + 1) + '-' + dua(+m[1]) : 'x'; }
+  return 'x';
+}
+function teksHB(hb) { if (!hb) return ''; if (hb === 'x') return '✕ tidak sah'; var p = hb.split('-'); return '🎂 ' + (+p[1]) + ' ' + BULAN[+p[0] - 1].slice(0, 3); }
+function masuk() {
+  PIN = $('pin').value.trim(); if (!PIN) return; overlay(true, 'Menyemak PIN…');
+  Promise.all([panggil('hariJadiData', PIN), panggil('jadualSayaData', isoHariIni())]).then(function (r) {
+    overlay(false); r[0].forEach(function (x) { HB[x.nama] = x.hb; });
+    var nama = (r[1] && r[1].jadual ? r[1].jadual.guru.map(function (g) { return g.nama; }) : []).concat(r[0].map(function (x) { return x.nama; }));
+    GURU = nama.filter(function (n, i) { return nama.indexOf(n) === i; }).sort();
+    $('kadPin').style.display = 'none'; $('isi').style.display = ''; lukis();
+    panggil('aiKunciStatus', PIN).then(lukisAI).catch(function (e) { $('aiStatus').textContent = '?'; });
+  }).catch(function (e) { overlay(false); toast(e.message, 6000); });
+}
+function lukis() {
+  var q = K($('cari').value);
+  $('senarai').innerHTML = GURU.filter(function (n) { return !q || K(n).indexOf(q) >= 0; }).map(function (n) {
+    var hb = HB[n] || ''; return '<div class="g"><div>' + esc2(n) + '</div><input type="text" data-n="' + esc2(n) + '" placeholder="No. KP / tarikh"><div class="hb' + (hb === 'x' ? ' x' : '') + '">' + teksHB(hb) + '</div></div>';
+  }).join('');
+  $('jum').textContent = Object.keys(HB).filter(function (k) { return HB[k] && HB[k] !== 'x'; }).length + ' / ' + GURU.length + ' guru';
+}
+$('cari').addEventListener('input', lukis);
+$('senarai').addEventListener('input', function (e) { var n = e.target.getAttribute('data-n'); if (!n) return; var hb = keHB(e.target.value); if (hb) HB[n] = hb; else delete HB[n];
+  e.target.parentNode.querySelector('.hb').textContent = teksHB(HB[n]); e.target.parentNode.querySelector('.hb').classList.toggle('x', HB[n] === 'x'); });
+function padan() {
+  var n = 0, gagal = [];
+  $('tampal').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).forEach(function (l) {
+    var p = l.split(/\t|\|/).map(function (x) { return x.trim(); }), hb = keHB(p[1]); if (!hb || hb === 'x') { gagal.push(p[0]); return; }
+    var g = GURU.filter(function (x) { return K(x) === K(p[0]); })[0] || GURU.filter(function (x) { return K(x).indexOf(K(p[0])) >= 0 || K(p[0]).indexOf(K(x)) >= 0; })[0];
+    if (!g) { g = p[0]; GURU.push(g); GURU.sort(); } HB[g] = hb; n++;
+  });
+  $('tampal').value = ''; lukis(); toast('✓ ' + n + ' dipadankan' + (gagal.length ? ' · tidak sah: ' + gagal.slice(0, 3).join(', ') : ''), 5000);
+}
+/* ---------- 🔑 Kunci AI ---------- */
+function lukisAI(r) {
+  var st = $('aiStatus'); st.textContent = r.ada ? '✓ Aktif · …' + r.hujung : '✕ Belum ditetapkan'; st.className = 'k ' + (r.ada ? 'ok' : 'x');
+  $('aiInfo').innerHTML = 'Kunci Anthropic untuk semua ciri ✨ AI (RPH, RPT, Ulasan, Testimonial…). Model: <b>' + esc2(r.model) + '</b>' + (r.dikemas ? ' · dikemas kini ' + esc2(r.dikemas) : '') + '.';
+}
+function aiSimpan() {
+  var k = $('aiKunci').value.trim(); if (!k) { toast('Tampal kunci API dahulu.'); return; }
+  overlay(true, 'Menguji kunci dengan Anthropic…');
+  panggil('aiKunciSimpan', PIN, k).then(function (r) { overlay(false); $('aiKunci').value = ''; lukisAI(r); toast('✅ Kunci AI disimpan & berfungsi.', 5000); })
+    .catch(function (e) { overlay(false); toast('❌ ' + e.message, 8000); });
+}
+function aiUji() {
+  overlay(true, 'Menguji kunci semasa…');
+  panggil('aiKunciUjiSemasa', PIN).then(function (r) { overlay(false); toast((r.ok ? '✅ ' : '❌ ') + r.pesan, 7000); }).catch(function (e) { overlay(false); toast(e.message, 6000); });
+}
+function aiPadam() {
+  if (!confirm('Padam kunci AI? Semua ciri ✨ AI akan berhenti sehingga kunci baharu disimpan.')) return;
+  panggil('aiKunciPadam', PIN).then(function (r) { lukisAI(r); toast('Kunci AI dipadam.'); }).catch(function (e) { toast(e.message, 6000); });
+}
+function simpan() {
+  var s = Object.keys(HB).filter(function (k) { return HB[k] && HB[k] !== 'x'; }).map(function (k) { return { nama: k, hb: HB[k] }; });
+  overlay(true, 'Menyimpan…');
+  panggil('hariJadiSimpan', s, PIN).then(function (n) { overlay(false); toast('✅ ' + n + ' hari jadi disimpan. No. KP tidak disimpan.', 5000); }).catch(function (e) { overlay(false); toast(e.message, 6000); });
+}
+</script>
+</body>
+</html>

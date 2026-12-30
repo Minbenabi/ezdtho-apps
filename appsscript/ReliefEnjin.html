@@ -1,0 +1,272 @@
+<script id="reSumber">
+/* =====================================================================
+ * EZDTHO · Jana Jadual Relief – ENJIN
+ *  1. RP.parsePdf(pdfDoc)  : jadual waktu guru aSc (PDF) → data guru (koordinat teks + garisan sel)
+ *  2. RP.jana(data, input, tetapan, sejarah) : algoritma relief deterministik
+ * Semua diproses dalam pelayar – data jadual tidak dihantar ke mana-mana.
+ * ===================================================================== */
+var RP = (function () {
+  var HARI = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
+  var KELAS_RE = /^\d[A-Z](\/\d[A-Z])*\/?,?$/;
+  function idNama(n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function kunci(n) { return String(n || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+
+  /* ---------------- PARSER PDF aSc ---------------- */
+  // garisan daripada senarai operator pdf.js (v3): moveTo/lineTo/rectangle dengan matriks transformasi
+  function garisanHalaman(opl, OPS, H) {
+    var ctm = [1, 0, 0, 1, 0, 0], tindan = [], seg = [];
+    function darab(a, b) { return [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]]; }
+    function tx(x, y) { return [ctm[0] * x + ctm[2] * y + ctm[4], H - (ctm[1] * x + ctm[3] * y + ctm[5])]; }
+    function tambah(a, b) {
+      if (Math.abs(a[0] - b[0]) < 0.8) seg.push({ v: 1, x: (a[0] + b[0]) / 2, y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) });
+      else if (Math.abs(a[1] - b[1]) < 0.8) seg.push({ v: 0, y: (a[1] + b[1]) / 2, x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]) });
+    }
+    for (var i = 0; i < opl.fnArray.length; i++) {
+      var fn = opl.fnArray[i], ar = opl.argsArray[i];
+      if (fn === OPS.save) tindan.push(ctm.slice());
+      else if (fn === OPS.restore) ctm = tindan.pop() || [1, 0, 0, 1, 0, 0];
+      else if (fn === OPS.transform) ctm = darab(ctm, ar);
+      else if (fn === OPS.constructPath) {
+        var ops = ar[0], a = ar[1], k = 0, cur = null;
+        for (var j = 0; j < ops.length; j++) {
+          var o = ops[j];
+          if (o === OPS.moveTo) { cur = tx(a[k], a[k + 1]); k += 2; }
+          else if (o === OPS.lineTo) { var n = tx(a[k], a[k + 1]); k += 2; if (cur) tambah(cur, n); cur = n; }
+          else if (o === OPS.rectangle) {
+            var x = a[k], y = a[k + 1], w = a[k + 2], h = a[k + 3]; k += 4;
+            var p1 = tx(x, y), p2 = tx(x + w, y), p3 = tx(x + w, y + h), p4 = tx(x, y + h);
+            if (Math.abs(w) < 1.6 || Math.abs(h) < 1.6) { tambah(Math.abs(w) < 1.6 ? [(p1[0] + p2[0]) / 2, p1[1]] : [p1[0], (p1[1] + p4[1]) / 2], Math.abs(w) < 1.6 ? [(p3[0] + p4[0]) / 2, p3[1]] : [p2[0], (p2[1] + p3[1]) / 2]); }
+            else { tambah(p1, p2); tambah(p2, p3); tambah(p3, p4); tambah(p4, p1); }
+          }
+          else if (o === OPS.curveTo) k += 6; else if (o === OPS.curveTo2 || o === OPS.curveTo3) k += 4;
+        }
+      }
+    }
+    return seg;
+  }
+  function parseHalaman(items, seg, H) {
+    // items: {s, x0, x1, top, bot, size, putar}
+    var tajuk = items.filter(function (t) { return /JADUAL/i.test(t.s) && t.size > 12; })[0];
+    var lajur = items.filter(function (t) { return !t.putar && (/^\d{1,2}$/.test(t.s) || /^REHAT\d/.test(t.s)) && t.size > 8; });
+    // baris tajuk lajur = kumpulan item dengan top paling biasa
+    var kira = {}; lajur.forEach(function (t) { var k = Math.round(t.top); kira[k] = (kira[k] || 0) + 1; });
+    var yL = +Object.keys(kira).sort(function (a, b) { return kira[b] - kira[a]; })[0];
+    lajur = lajur.filter(function (t) { return Math.abs(t.top - yL) < 4; }).map(function (t) { return { x: (t.x0 + t.x1) / 2, s: t.s }; }).sort(function (a, b) { return a.x - b.x; });
+    var baris = items.filter(function (t) { return HARI.indexOf(t.s.trim()) >= 0 && t.x0 < 100; }).map(function (t) { return { y: (t.top + t.bot) / 2, s: t.s.trim() }; }).sort(function (a, b) { return a.y - b.y; });
+    if (lajur.length < 10 || baris.length !== 5) return null;
+    var xKiri = lajur[0].x - (lajur[1].x - lajur[0].x) / 2;
+    var rowH = (baris[4].y - baris[0].y) / 4, yAtas = baris[0].y - rowH / 2, yBawah = baris[4].y + rowH / 2;
+    // nama guru: item besar antara tajuk & baris lajur, bukan tajuk
+    var nama = items.filter(function (t) { return t !== tajuk && t.top > (tajuk ? tajuk.bot - 2 : 0) && t.bot < yL && t.size > 12 && !/JADUAL/i.test(t.s); })
+      .sort(function (a, b) { return a.x0 - b.x0; }).map(function (t) { return t.s.trim(); }).join(' ').replace(/\s+/g, ' ').trim();
+    var vl = seg.filter(function (s) { return s.v; }), hl = seg.filter(function (s) { return !s.v; });
+    function kanan(x, y) { var m = 9999; vl.forEach(function (l) { if (l.x > x + 1 && l.y0 - 1 <= y && y <= l.y1 + 1 && l.x < m) m = l.x; }); return m; }
+    function kiri(x, y) { var m = -1; vl.forEach(function (l) { if (l.x < x - 0.5 && l.y0 - 1 <= y && y <= l.y1 + 1 && l.x > m) m = l.x; }); return m; }
+    function atas(x, y) { var m = -1; hl.forEach(function (l) { if (l.y < y - 0.5 && l.x0 - 1 <= x && x <= l.x1 + 1 && l.y > m) m = l.y; }); return m; }
+    var sel = {};
+    items.forEach(function (t) {
+      if (t.putar || t.top < yAtas + 1 || t.bot > yBawah + 2 || t.x0 < xKiri - 1) return;
+      var cx = (t.x0 + t.x1) / 2, cy = (t.top + t.bot) / 2;
+      var key = Math.round(kiri(t.x0 + 1, cy)) + ':' + Math.round(atas(cx, cy));
+      (sel[key] = sel[key] || []).push(t);
+    });
+    var slot = [];
+    Object.keys(sel).forEach(function (k) {
+      var ws = sel[k], w0 = ws[0], cy = (w0.top + w0.bot) / 2, L = +k.split(':')[0], R = kanan(w0.x0 + 1, cy);
+      var waktu = lajur.filter(function (c) { return c.x > L && c.x < R && /^\d+$/.test(c.s); }).map(function (c) { return +c.s; });
+      if (!waktu.length) return;
+      var hari = baris.reduce(function (a, b) { return Math.abs(b.y - cy) < Math.abs(a.y - cy) ? b : a; }).s;
+      ws.sort(function (a, b) { return Math.round(a.top) - Math.round(b.top) || a.x0 - b.x0; });
+      var token = function (arr) { var o = []; arr.forEach(function (t) { t.s.split(/\s+/).forEach(function (x) { if (x) o.push(x); }); }); return o; };
+      var besar = token(ws.filter(function (t) { return t.size > 12; })), kecil = token(ws.filter(function (t) { return t.size <= 12; }));
+      var kelas = [], subj = [], label = [];
+      besar.forEach(function (x) { if (KELAS_RE.test(x)) x.replace(/,$/, '').split('/').forEach(function (y) { if (y) kelas.push(y); }); else if (!/^\d/.test(x)) subj.push(x.replace(/\/$/, '')); });
+      var subjek = subj.join('/');
+      if (subjek === 'PH') { kelas = []; kecil.forEach(function (x) { x.split('/').forEach(function (y) { if (/^\d[A-Z]$/.test(y)) kelas.push(y); }); }); }
+      else kecil.forEach(function (x) { if (KELAS_RE.test(x)) x.replace(/,$/, '').split('/').forEach(function (y) { if (y) kelas.push(y); }); else label.push(x); });
+      if (!subjek && label.length) subjek = label.shift();       // cth sel tugas tanpa kelas (PBT, KI…)
+      if (label.length > 1 && /^\d/.test(label[0]) && label.every(function (x) { return /^[0-9A-Z]+$/.test(x); })) label = [label.join('')];   // nama kumpulan terpecah baris (4DEDIK + ASI)
+      waktu.forEach(function (p) { slot.push({ hari: hari, waktu: p, subjek: subjek, kelas: kelas.slice(), label: label.join(' ') }); });
+    });
+    slot.sort(function (a, b) { return HARI.indexOf(a.hari) - HARI.indexOf(b.hari) || a.waktu - b.waktu; });
+    // jumlah "Total" ringkasan (nombor terakhir di bawah lajur Total)
+    var tot = items.filter(function (t) { return /^Total$/i.test(t.s.trim()); })[0], jumlah = null;
+    if (tot) items.forEach(function (t) { if (/^\d+$/.test(t.s.trim()) && Math.abs(t.x0 - tot.x0) < 12 && t.top > tot.top + 5) { if (jumlah === null || t.top > jumlah.top) jumlah = { n: +t.s, top: t.top }; } });
+    var versi = tajuk && (tajuk.s.match(/\((V[^)]*)\)/) || [])[1];
+    var tarikh = null;
+    items.forEach(function (t) { var m = t.s.match(/(\d{1,2})\s+(JANUARI|FEBRUARI|MAC|APRIL|MEI|JUN|JULAI|OGOS|SEPTEMBER|OKTOBER|NOVEMBER|DISEMBER)\s+(\d{4})/i); if (m && t.size > 12) tarikh = m; });
+    return { nama: nama, slot: slot, jumlahTotal: jumlah ? jumlah.n : null, versi: versi, tarikh: tarikh };
+  }
+  var BLN = ['JANUARI', 'FEBRUARI', 'MAC', 'APRIL', 'MEI', 'JUN', 'JULAI', 'OGOS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DISEMBER'];
+  function parsePdf(doc, OPS, kemajuan) {
+    var out = { versi: '', berkuatKuasa: '', guru: [] }, n = doc.numPages, i = 0;
+    function satu() {
+      if (i >= n) return Promise.resolve(out);
+      i++;
+      return doc.getPage(i).then(function (pg) {
+        var vp = pg.getViewport({ scale: 1 }), H = vp.height;
+        return Promise.all([pg.getTextContent(), pg.getOperatorList()]).then(function (r) {
+          var items = r[0].items.filter(function (t) { return t.str && t.str.trim(); }).map(function (t) {
+            var tr = t.transform, sz = Math.hypot(tr[2], tr[3]) || t.height, putar = Math.abs(tr[1]) > 0.01;
+            var x0 = tr[4], base = H - tr[5];
+            return { s: t.str, x0: x0, x1: x0 + (t.width || 0), top: base - sz * 0.86, bot: base + sz * 0.14, size: sz, putar: putar };
+          });
+          var h = parseHalaman(items, garisanHalaman(r[1], OPS, H), H);
+          if (h && h.nama) {
+            out.guru.push({ id: idNama(h.nama), nama: h.nama, slot: h.slot, jumlahTotal: h.jumlahTotal });
+            if (h.versi && !out.versi) out.versi = h.versi;
+            if (h.tarikh && !out.berkuatKuasa) { var m = h.tarikh; out.berkuatKuasa = m[3] + '-' + ('0' + (BLN.indexOf(m[2].toUpperCase()) + 1)).slice(-2) + '-' + ('0' + m[1]).slice(-2); }
+          }
+          if (kemajuan) kemajuan(i, n);
+          return satu();
+        });
+      });
+    }
+    return satu();
+  }
+  /** jumlah waktu mengajar dikira (semakan dengan "Total") */
+  function jumlahWaktu(g) { return g.slot.length; }
+
+  /* ---------------- daripada hasil Jadual Guru EZDTHO (JE) ---------------- */
+  function dariJadualGuru(M, nilai) {
+    var gs = M.guru.map(function (n) { return { id: idNama(n), nama: n, slot: [], jumlahTotal: null }; });
+    M.kad.forEach(function (c) {
+      var v = nilai[c.id]; if (v < 0) return;
+      var d = Math.floor(v / 100), p = v % 100, semua = c.k.length === M.kelas.length && M.kelas.length > 3;
+      c.g.forEach(function (gi) {
+        var brs = c.baris.map(function (i) { return M.baris[i]; }), milik = brs.filter(function (b) { return b.gIdx.indexOf(gi) >= 0; });
+        var subj = []; (milik.length ? milik : brs).forEach(function (b) { if (subj.indexOf(b.subjek) < 0) subj.push(b.subjek); });
+        for (var q = p; q < p + c.len; q++) gs[gi].slot.push({ hari: HARI[d], waktu: q, subjek: subj.join('/'), kelas: semua ? [] : c.k.map(function (ci) { return M.kelas[ci]; }).sort(), label: '' });
+      });
+    });
+    gs.forEach(function (g) { g.slot.sort(function (a, b) { return HARI.indexOf(a.hari) - HARI.indexOf(b.hari) || a.waktu - b.waktu; }); });
+    return { versi: 'EZDTHO', berkuatKuasa: M.tet.tarikh || '', guru: gs };
+  }
+  /** Excel/CSV: baris {nama, hari, waktu, subjek, kelas} */
+  function dariBaris(rows) {
+    var peta = {}, out = { versi: 'Excel', berkuatKuasa: '', guru: [] };
+    rows.forEach(function (r) {
+      var nama = String(r.nama || '').replace(/\s+/g, ' ').trim(); if (!nama) return;
+      var hari = HARI.filter(function (h) { return h.toLowerCase().indexOf(String(r.hari || '').trim().toLowerCase().substring(0, 3)) === 0; })[0];
+      var w = String(r.waktu || '').split(/[-–]/).map(Number);
+      if (!hari || !w[0]) return;
+      var g = peta[kunci(nama)]; if (!g) { g = peta[kunci(nama)] = { id: idNama(nama), nama: nama, slot: [], jumlahTotal: null }; out.guru.push(g); }
+      for (var p = w[0]; p <= (w[1] || w[0]); p++) g.slot.push({ hari: hari, waktu: p, subjek: String(r.subjek || '').trim(), kelas: String(r.kelas || '').split(/[\/,\s]+/).filter(Boolean), label: '' });
+    });
+    return out;
+  }
+
+  /* ---------------- ALGORITMA RELIEF ----------------
+   * input: { tarikh:'2026-10-29', hari:'Khamis', tidakHadir:[{nama, alasan, dari, hingga}], kecuali:[nama], kelasTiada:[kelas] }
+   * tetapan: { hadSehari, autoBatal:[teks], keutamaanTing:[3,5,4], berkembarSama:true, w:{...} }
+   * sejarah: [{tarikh, gantian:nama, ...}] (untuk keadilan minggu/bulan)
+   */
+  function minggu(iso) { var d = new Date(iso + 'T00:00:00'), h = (d.getDay() + 6) % 7; d.setDate(d.getDate() - h); return d.toISOString().slice(0, 10); }
+  function jana(data, inp, tet, sejarah) {
+    tet = tet || {};
+    var had = +tet.hadSehari || 3, W = Object.assign({ hariIni: 1000, minggu: 40, bulan: 10, mengajar: 3, subjekSama: -6, kelasSama: -8, berturut: 15 }, tet.w || {});
+    var autoBatal = (tet.autoBatal || []).map(kunci).filter(Boolean), keut = tet.keutamaanTing || [3, 5, 4];
+    var hari = inp.hari, gIdx = {};
+    data.guru.forEach(function (g, i) { gIdx[kunci(g.nama)] = i; });
+    var tiada = {}, julat = {};
+    inp.tidakHadir.forEach(function (t) { tiada[kunci(t.nama)] = 1; julat[kunci(t.nama)] = [+t.dari || 1, +t.hingga || 99]; });
+    var kecuali = {}; (inp.kecuali || []).forEach(function (n) { kecuali[kunci(n)] = 1; });
+    var kelasTiada = {}; (inp.kelasTiada || []).forEach(function (k) { kelasTiada[String(k).trim().toUpperCase()] = 1; });
+    // jadual hari ini setiap guru
+    var sibuk = data.guru.map(function (g) { var s = {}; g.slot.forEach(function (x) { if (x.hari === hari) s[x.waktu] = x; }); return s; });
+    var ajarHari = sibuk.map(function (s) { return Object.keys(s).length; });
+    // sejarah
+    var mg = minggu(inp.tarikh), bl = inp.tarikh.slice(0, 7), kMinggu = {}, kBulan = {};
+    (sejarah || []).forEach(function (r) { if (!r.gantian || r.tarikh === inp.tarikh) return; var k = kunci(r.gantian); if (minggu(r.tarikh) === mg) kMinggu[k] = (kMinggu[k] || 0) + 1; if (r.tarikh.slice(0, 7) === bl) kBulan[k] = (kBulan[k] || 0) + 1; });
+    // senarai slot perlu relief
+    var perlu = [];
+    inp.tidakHadir.forEach(function (t) {
+      var gi = gIdx[kunci(t.nama)]; if (gi === undefined) return;
+      var j = julat[kunci(t.nama)];
+      Object.keys(sibuk[gi]).map(Number).sort(function (a, b) { return a - b; }).forEach(function (p) {
+        if (p < j[0] || p > j[1]) return;
+        var x = sibuk[gi][p];
+        if (x.subjek === 'PH') return;                                 // perhimpunan: tiada relief
+        var batal = false, sebab = '';
+        var teks = kunci(x.subjek + ' ' + x.kelas.join(' ') + ' ' + (x.label || ''));
+        autoBatal.forEach(function (a) { if (teks.indexOf(a) >= 0) { batal = true; sebab = 'auto'; } });
+        if (x.kelas.length && x.kelas.every(function (k) { return kelasTiada[k.toUpperCase()]; })) { batal = true; sebab = 'kelas tiada'; }
+        if (!x.kelas.length && !batal) { batal = true; sebab = 'tiada kelas'; }
+        perlu.push({ guru: data.guru[gi].nama, gi: gi, waktu: p, alasan: t.alasan || '-', subjek: x.subjek, kelas: x.kelas.slice(), label: x.label || '', gantian: batal ? null : undefined, batal: batal, sebab: sebab, nota: '' });
+      });
+    });
+    perlu.forEach(function (r) { r.kembarSeterus = perlu.some(function (x) { return x.gi === r.gi && x.waktu === r.waktu + 1 && x.kelas.join() === r.kelas.join() && !x.batal; }); });
+    // keutamaan: tingkatan (ikut senarai keutamaan), kemudian waktu
+    function ting(r) { var t = parseInt(r.kelas[0], 10); var i = keut.indexOf(t); return i < 0 ? 9 : i; }
+    var urutan = perlu.map(function (r, i) { return i; }).filter(function (i) { return !perlu[i].batal; })
+      .sort(function (a, b) { return ting(perlu[a]) - ting(perlu[b]) || perlu[a].waktu - perlu[b].waktu || perlu[a].guru.localeCompare(perlu[b].guru) || a - b; });
+    var reliefHari = {}, ambil = {};                        // ambil[gi][p] = true
+    function layak(ci, p) {
+      var g = data.guru[ci], k = kunci(g.nama);
+      if (tiada[k] && p >= julat[k][0] && p <= julat[k][1]) return false;
+      if (kecuali[k] || sibuk[ci][p] || (ambil[ci] && ambil[ci][p])) return false;
+      if ((reliefHari[ci] || 0) >= had) return false;
+      return true;
+    }
+    function skor(ci, r) {
+      var k = kunci(data.guru[ci].nama), s = 0;
+      s += (reliefHari[ci] || 0) * W.hariIni + (kMinggu[k] || 0) * W.minggu + (kBulan[k] || 0) * W.bulan + ajarHari[ci] * W.mengajar;
+      var ajarSubjek = data.guru[ci].slot.some(function (x) { return x.subjek === r.subjek; });
+      var ajarKelas = data.guru[ci].slot.some(function (x) { return x.kelas.some(function (kk) { return r.kelas.indexOf(kk) >= 0; }); });
+      if (ajarSubjek) s += W.subjekSama; if (ajarKelas) s += W.kelasSama;
+      if (ambil[ci] && (ambil[ci][r.waktu - 1] || ambil[ci][r.waktu + 1])) s += W.berturut;
+      // waktu berkembar: utamakan guru yang juga free pada waktu seterusnya (kelas sama)
+      if (tet.berkembarSama !== false && r.kembarSeterus && !(layak(ci, r.waktu + 1) && (reliefHari[ci] || 0) + 2 <= had)) s += W.pecahKembar;
+      return s;
+    }
+    function tetapkan(r, ci) { r.gantian = data.guru[ci].nama; r.gi2 = ci; ambil[ci] = ambil[ci] || {}; ambil[ci][r.waktu] = true; reliefHari[ci] = (reliefHari[ci] || 0) + 1; }
+    urutan.forEach(function (i) {
+      var r = perlu[i]; if (r.gantian !== undefined) return;
+      // waktu berkembar: slot sebelum (guru & kelas sama) sudah ada pengganti → guna guru sama jika layak
+      if (tet.berkembarSama !== false) {
+        var kembar = perlu.filter(function (x) { return x.gi === r.gi && x.waktu === r.waktu - 1 && x.kelas.join() === r.kelas.join() && x.gi2 !== undefined; })[0];
+        if (kembar && layak(kembar.gi2, r.waktu)) { tetapkan(r, kembar.gi2); return; }
+      }
+      var calon = [];
+      data.guru.forEach(function (g, ci) { if (ci !== r.gi && layak(ci, r.waktu)) calon.push(ci); });
+      if (!calon.length) { r.gantian = null; r.batal = true; r.sebab = 'tiada guru free'; return; }
+      calon.sort(function (a, b) { return skor(a, r) - skor(b, r) || data.guru[a].nama.localeCompare(data.guru[b].nama); });
+      tetapkan(r, calon[0]);
+      // berkembar ke hadapan: slot seterusnya kelas sama → guru sama jika free
+      if (tet.berkembarSama !== false) {
+        var seterus = perlu.filter(function (x) { return x.gi === r.gi && x.waktu === r.waktu + 1 && x.kelas.join() === r.kelas.join() && x.gantian === undefined; })[0];
+        if (seterus && layak(calon[0], seterus.waktu)) tetapkan(seterus, calon[0]);
+      }
+    });
+    perlu.forEach(function (r) { if (r.gantian === undefined) { r.gantian = null; r.batal = true; } });
+    perlu.sort(function (a, b) { return inp.tidakHadir.findIndex(function (t) { return kunci(t.nama) === kunci(a.guru); }) - inp.tidakHadir.findIndex(function (t) { return kunci(t.nama) === kunci(b.guru); }) || a.waktu - b.waktu; });
+    return perlu;
+  }
+  /** guru free pada (hari, waktu) untuk dropdown suntingan – dengan bilangan relief hari ini */
+  function calonFree(data, inp, baris, r) {
+    var tiada = {}; inp.tidakHadir.forEach(function (t) { tiada[kunci(t.nama)] = [+t.dari || 1, +t.hingga || 99]; });
+    var kira = {}, sibukRelief = {};
+    baris.forEach(function (x) { if (x.gantian && x !== r) { var k = kunci(x.gantian); kira[k] = (kira[k] || 0) + 1; if (x.waktu === r.waktu) sibukRelief[k] = 1; } });
+    return data.guru.filter(function (g) {
+      var k = kunci(g.nama); if (k === kunci(r.guru)) return false;
+      if (tiada[k] && r.waktu >= tiada[k][0] && r.waktu <= tiada[k][1]) return false;
+      if (sibukRelief[k]) return false;
+      return !g.slot.some(function (x) { return x.hari === inp.hari && x.waktu === r.waktu; });
+    }).map(function (g) { return { nama: g.nama, n: kira[kunci(g.nama)] || 0 }; }).sort(function (a, b) { return a.n - b.n || a.nama.localeCompare(b.nama); });
+  }
+  /** semakan: setiap pengganti benar-benar free & tiada dua relief serentak */
+  function semak(data, inp, baris) {
+    var isu = [], guna = {};
+    baris.forEach(function (r) {
+      if (!r.gantian) return;
+      var g = data.guru.filter(function (x) { return kunci(x.nama) === kunci(r.gantian); })[0];
+      if (!g) return;
+      if (g.slot.some(function (x) { return x.hari === inp.hari && x.waktu === r.waktu; })) isu.push(r.gantian + ' ada kelas pada waktu ' + r.waktu);
+      var k = kunci(r.gantian) + ':' + r.waktu; if (guna[k]) isu.push(r.gantian + ' diberi dua relief pada waktu ' + r.waktu); guna[k] = 1;
+    });
+    return isu;
+  }
+  return { HARI: HARI, parsePdf: parsePdf, dariJadualGuru: dariJadualGuru, dariBaris: dariBaris, jana: jana, calonFree: calonFree, semak: semak, kunci: kunci, idNama: idNama, minggu: minggu, jumlahWaktu: jumlahWaktu, _parseHalaman: parseHalaman };
+})();
+if (typeof module !== 'undefined') module.exports = RP;
+</script>

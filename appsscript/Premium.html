@@ -1,0 +1,154 @@
+<!-- EZDTHO · lapisan reka bentuk premium (dikongsi semua halaman; dimuat selepas gaya halaman) · © 2026 SistemGuru.My -->
+<meta name="theme-color" content="#0a1f44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<style>
+  :root {
+    --pr-navy: #0a1f44; --pr-navy2: #142f63; --pr-indigo: #3347c4; --pr-gold: #c9a24b; --pr-gold2: #f3dc9b;
+    --pr-bg: #f2f4f9; --pr-kad: #ffffff; --pr-ink: #0e1730; --pr-muted: #6b7489; --pr-line: #e4e8f0;
+    --pr-bayang: 0 1px 2px rgba(14,23,48,.04), 0 12px 32px -14px rgba(14,23,48,.18);
+    --pr-bayang2: 0 2px 4px rgba(14,23,48,.06), 0 18px 40px -16px rgba(14,23,48,.28);
+    --pr-grad: linear-gradient(135deg, #0a1f44 0%, #17377a 55%, #2c4fb0 100%);
+    --pr-r: 20px;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--pr-bg) !important; color: var(--pr-ink);
+    background-image: radial-gradient(1200px 420px at 50% -220px, rgba(51,71,196,.10), transparent 70%) !important;
+    background-attachment: fixed !important;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
+    letter-spacing: -.005em;
+  }
+  ::selection { background: rgba(51,71,196,.18); }
+
+  /* ---------- bar atas ---------- */
+  .atas, .topbar {
+    background: var(--pr-grad) !important; color: #fff !important; border: 0 !important;
+    padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)) !important;
+    box-shadow: 0 10px 30px -14px rgba(10,31,68,.65); position: sticky; top: 0; z-index: 60; min-height: 62px;
+  }
+  .atas::after, .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--pr-gold) 30%, var(--pr-gold2) 50%, var(--pr-gold) 70%, transparent); opacity: .85; }
+  .atas b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .atas b, .topbar .logo { font-weight: 700 !important; font-size: 17px !important; letter-spacing: -.2px; color: #fff !important; }
+  .topbar .sub { color: rgba(255,255,255,.7) !important; }
+  .atas a, .atas button, .topbar .back {
+    background: rgba(255,255,255,.12) !important; border: 1px solid rgba(255,255,255,.18) !important; color: #fff !important;
+    border-radius: 12px !important; min-width: 38px; height: 38px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    transition: transform .15s, background .2s; font-family: inherit;
+  }
+  .atas button, .atas label button { font-size: 13px; padding: 0 10px; white-space: nowrap; }
+  @media (max-width: 400px) { .atas b { font-size: 16px !important; } .atas button { padding: 0 8px; font-size: 12.5px; } }
+  #lnkUtama { display: inline-grid !important; place-items: center; width: 40px; min-width: 40px; height: 40px; padding: 0 !important; flex-shrink: 0; text-decoration: none; }
+  #lnkUtama svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+  .atas a:active, .atas button:active, .topbar .back:active { transform: scale(.92); background: rgba(255,255,255,.22) !important; }
+
+  /* ---------- kad ---------- */
+  main { padding-bottom: calc(40px + env(safe-area-inset-bottom)) !important; }
+  .kad, .card {
+    background: var(--pr-kad) !important; border: 1px solid rgba(14,23,48,.06) !important; border-radius: var(--pr-r) !important;
+    box-shadow: var(--pr-bayang); padding: 18px !important; margin-bottom: 14px;
+  }
+  .kad.ai, .card#kadAI {
+    background: linear-gradient(160deg, #ffffff 0%, #f6f3ff 100%) !important; border: 1px solid #e4dcff !important;
+    box-shadow: 0 1px 2px rgba(76,29,149,.05), 0 14px 34px -16px rgba(91,33,182,.35);
+  }
+  .tj, .sec-t { color: var(--pr-navy) !important; font-weight: 700 !important; letter-spacing: -.2px; font-size: 16px !important; }
+  .kad .no { background: var(--pr-grad) !important; color: #fff !important; box-shadow: 0 6px 14px -6px rgba(23,55,122,.8), inset 0 0 0 2px rgba(243,220,155,.55); font-weight: 700; }
+  .kad.siap .no { background: linear-gradient(135deg, #059669, #10b981) !important; box-shadow: 0 6px 14px -6px rgba(5,150,105,.8); }
+  .kad.mati { opacity: .55; filter: saturate(.6); }
+  .sub, .hint { color: var(--pr-muted) !important; }
+
+  /* ---------- butang ---------- */
+  .btn {
+    min-height: 46px; border-radius: 14px !important; font-weight: 600 !important; letter-spacing: -.1px;
+    transition: transform .12s ease, box-shadow .2s ease, filter .2s; touch-action: manipulation;
+  }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn:disabled { opacity: .45; }
+  .btn.utama, .btn.primary { background: var(--pr-grad) !important; color: #fff !important; box-shadow: 0 10px 22px -10px rgba(23,55,122,.75), inset 0 1px 0 rgba(255,255,255,.15); }
+  .btn.hijau { background: linear-gradient(135deg, #047857, #10b981) !important; color: #fff !important; box-shadow: 0 10px 22px -10px rgba(4,120,87,.7); }
+  .btn.ungu { background: linear-gradient(135deg, #4c1d95, #7c3aed) !important; color: #fff !important; box-shadow: 0 10px 22px -10px rgba(91,33,182,.75); }
+  .btn.garis, .btn.ghost { background: #fff !important; color: var(--pr-navy) !important; border: 1.5px solid var(--pr-line) !important; box-shadow: 0 1px 2px rgba(14,23,48,.05); }
+  .btn.soft { background: #eef1fb !important; color: var(--pr-navy2) !important; }
+  .btn.kecil { min-height: 36px; border-radius: 11px !important; }
+  .lnk { color: var(--pr-indigo) !important; }
+
+  /* ---------- input (16px → iPhone tidak zum) ---------- */
+  input[type=text]:not(td *), input[type=date]:not(td *), input[type=number]:not(td *), input[type=email]:not(td *), input[type=tel]:not(td *), select:not(td *), textarea:not(td *) {
+    font-size: 16px !important; min-height: 46px; border-radius: 13px !important; background: #f6f8fc !important;
+    border: 1.5px solid #e3e8f1 !important; color: var(--pr-ink) !important; transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  textarea:not(td *) { line-height: 1.5; padding-top: 11px !important; }
+  input:not(td *):focus, select:not(td *):focus, textarea:not(td *):focus {
+    outline: none; background: #fff !important; border-color: var(--pr-indigo) !important; box-shadow: 0 0 0 4px rgba(51,71,196,.13);
+  }
+  label { letter-spacing: .1px; }
+  select:not(td *) { -webkit-appearance: none; appearance: none; padding-right: 36px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230a1f44' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: right 13px center !important; }
+
+  /* ---------- muat naik ---------- */
+  .muatnaik {
+    border: 1.5px dashed #b9c4ea !important; border-radius: 16px !important; background: linear-gradient(180deg, #fafbff, #f2f5fe) !important;
+    color: var(--pr-indigo) !important; min-height: 56px; display: flex !important; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .12s, border-color .2s, background .2s;
+  }
+  .muatnaik:active { transform: scale(.985); border-color: var(--pr-indigo) !important; }
+  .muatnaik.ok { border-style: solid !important; border-color: #6ee7b7 !important; background: linear-gradient(180deg, #f3fdf8, #e7faf1) !important; color: #047857 !important; }
+
+  /* ---------- kawalan bersegmen / cip ---------- */
+  .mod, .hari, .simpan .tab { background: #e9edf6 !important; border-radius: 14px !important; padding: 4px !important; gap: 4px !important; border: 0 !important; }
+  .mod button, .hari button, .simpan .tab button {
+    border: 0 !important; background: transparent !important; color: var(--pr-muted) !important; border-radius: 11px !important; font-weight: 600 !important;
+    min-height: 38px; transition: background .2s, color .2s, box-shadow .2s;
+  }
+  .mod button.on, .hari button.on, .simpan .tab button.on { background: #fff !important; color: var(--pr-navy) !important; box-shadow: 0 2px 8px -2px rgba(14,23,48,.18); }
+  .tab button { border-radius: 12px !important; transition: background .2s, color .2s; }
+  .tab button.on { background: var(--pr-grad) !important; color: #fff !important; box-shadow: 0 8px 18px -10px rgba(23,55,122,.8); }
+  .chip { border-radius: 999px !important; transition: background .15s, color .15s, transform .1s; }
+  .chip:active { transform: scale(.95); }
+  .chip.on { background: var(--pr-navy) !important; color: #fff !important; border-color: var(--pr-navy) !important; }
+
+  details.lagi > summary { cursor: pointer; color: var(--pr-indigo); font-weight: 600; font-size: 13px; padding: 8px 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+  details.lagi > summary::-webkit-details-marker { display: none; } details.lagi > summary::after { content: '▾'; margin-left: auto; color: var(--pr-muted); } details.lagi[open] > summary::after { content: '▴'; }
+  details.bah { background: #fbfcfe; border: 1px solid var(--pr-line) !important; border-radius: 16px !important; }
+  details.bah[open] { background: #fff; box-shadow: 0 6px 20px -14px rgba(14,23,48,.3); }
+  details.bah > summary { color: var(--pr-navy) !important; }
+
+  /* ---------- toast, overlay ---------- */
+  .toast {
+    background: rgba(10,31,68,.94) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 16px !important; box-shadow: 0 18px 40px -12px rgba(10,31,68,.6);
+    bottom: calc(22px + env(safe-area-inset-bottom)) !important; padding: 13px 18px !important; line-height: 1.45; font-weight: 500;
+    animation: prNaik .28s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .overlay { background: rgba(10,31,68,.55) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .overlay > div { background: rgba(10,31,68,.88); border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 26px 28px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6); max-width: 300px; }
+  .spinner { border-color: rgba(255,255,255,.18) !important; border-top-color: var(--pr-gold2) !important; }
+
+  /* ---------- kaki ---------- */
+  .foot { color: #98a0b3 !important; letter-spacing: .2px; padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
+  .foot a, .foot b { color: var(--pr-navy2) !important; }
+
+  /* ---------- animasi masuk ---------- */
+  @keyframes prNaik { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes prMasuk { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  main > .kad, .form > .card, .pr-masuk { animation: prMasuk .45s cubic-bezier(.2,.8,.2,1) both; }
+  main > .kad:nth-of-type(2), .form > .card:nth-of-type(2) { animation-delay: .04s; }
+  main > .kad:nth-of-type(3), .form > .card:nth-of-type(3) { animation-delay: .08s; }
+  main > .kad:nth-of-type(4), .form > .card:nth-of-type(4) { animation-delay: .12s; }
+  main > .kad:nth-of-type(n+5), .form > .card:nth-of-type(n+5) { animation-delay: .16s; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  /* ---------- telefon ---------- */
+  @media (max-width: 520px) {
+    main { padding-left: max(12px, env(safe-area-inset-left)) !important; padding-right: max(12px, env(safe-area-inset-right)) !important; }
+    .kad, .card { padding: 16px !important; border-radius: 18px !important; }
+    .butang { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+    .butang > .btn, .butang > label.btn, .butang > a.btn { width: 100%; min-height: 48px; white-space: normal; text-align: center; line-height: 1.25; margin: 0 !important; padding: 10px 8px !important; }
+    .butang > :only-child, .butang > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: #c9d0de; border-radius: 8px; } ::-webkit-scrollbar-track { background: transparent; }
+</style>

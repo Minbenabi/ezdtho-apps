@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Surat Kebenaran Ibu Bapa · © 2026 Abdul Muhaimin bin Abirerah, Guru SMK Desa Tun Hussein Onn -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surat Kebenaran · EZDTHO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<?!= include('Gaya') ?>
+<style>
+  /* ---------- surat (Arial) ---------- */
+  .surat { font-family: 'Arimo', Arial, sans-serif; }
+  .surat .isi { top: 34px; bottom: 62px; }
+  .surat .in { font-size: 14.5px; line-height: 1.42; }
+  .surat p { margin: 0 0 .75em; }
+  .surat .ruj { margin: .8em 0 .6em auto; border-collapse: collapse; }
+  .surat .ruj td { padding: 0 0 0 6px; vertical-align: top; }
+  .surat .tajuk { font-weight: 700; text-transform: uppercase; margin-top: .3em; }
+  .surat .np { display: flex; gap: 6px; margin: 0 0 .75em; text-align: justify; }
+  .surat .np > span { flex: 0 0 26px; }
+  .surat .np > div { flex: 1; }
+  .surat .butir { border-collapse: collapse; margin: 0 0 .8em 32px; }
+  .surat .butir td { padding: 1px 0; vertical-align: top; }
+  .surat .butir td:first-child { width: 122px; }
+  .surat .butir td.t { width: 12px; }
+  .surat .b { font-weight: 700; }
+  .surat .ttd { height: 3.6em; }
+  .surat .kanan { text-align: right; }
+  .surat .tengah { text-align: center; }
+  .surat .kecil { font-size: .85em; }
+  .surat .garis { border-bottom: 1.5px dotted #000; height: 1.5em; margin: 0 0 .3em; }
+  .surat table.sakit { width: 100%; border-collapse: collapse; margin: .4em 0 .8em; }
+  .surat table.sakit th, .surat table.sakit td { border: 1px solid #000; padding: 3px 6px; text-align: left; font-weight: 400; height: 1.6em; }
+  .surat .isian td { padding: 2px 0; }
+  .surat .isian td:first-child { width: 180px; }
+  .surat .isian td.t { width: 14px; }
+  .surat .isian td.l { border-bottom: 1.5px dotted #000; }
+  .surat .nama-m { font-weight: 700; text-transform: uppercase; }
+  .surat .sub { margin-left: 32px; }
+  /* ---------- format Program biasa: A4 melintang, surat (kiri) + Surat Jawapan (kanan) ---------- */
+  body.f-biasa #scaler { width: 1123px; }
+  body.f-biasa .hanyaLawatan, body:not(.f-biasa) .hanyaBiasa { display: none; }
+  .a4.ml { width: 1123px; height: 794px; }
+  .ml .isi { left: 30px; right: 30px; top: 22px; bottom: 22px; display: flex; flex-direction: column; }
+  .ml .kepala { justify-content: center; padding-bottom: 6px; }
+  .ml .kepala img.jata { height: 58px; } .ml .kepala img.logo { display: none; }
+  .ml .kepala .tx { flex: 0 1 auto; text-align: center; } .ml .kepala .tx b { font-size: 14px; } .ml .kepala .tx span { font-size: 11.5px; }
+  .ml .dua { flex: 1; display: flex; border: 1px solid #000; margin-top: 10px; min-height: 0; }
+  .ml .kol { flex: 1; overflow: hidden; min-width: 0; }
+  .ml .kol > .in { padding: 8px 12px; }
+  .ml .kol + .kol { border-left: 1px solid #000; }
+  .ml .kol > .in { line-height: 1.32; }
+  .ml p { margin: 0 0 .55em; } .ml .np { margin: 0 0 .5em; } .ml .np > span { flex: 0 0 22px; }
+  .ml .butir { margin: .2em 0 .55em 22px; } .ml .butir td:first-child { width: 105px; }
+  .ml .ruj { margin: 0 0 .55em 0; }
+  .ml .ttd { height: 2.6em; }
+  .ml .isian { width: 100%; border-collapse: collapse; margin-bottom: .2em; }
+  .ml .isian td { padding: 3px 0; vertical-align: bottom; }
+  .ml .isian td:first-child { width: 1%; white-space: nowrap; padding-right: 4px; }
+  .ml .isian td.l { width: auto; }
+  .ml .jtajuk { text-align: center; font-weight: 700; text-decoration: underline; margin-bottom: .5em; }
+</style>
+<style id="gayaHalaman"></style>
+<?!= include('Premium') ?>
+</head>
+<body class="v-borang">
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+
+<div class="topbar">
+  <a class="back" id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a>
+  <div><div class="logo">Surat Kebenaran Ibu Bapa</div><div class="sub">EZDTHO · SMK Desa Tun Hussein Onn</div></div>
+</div>
+
+<div class="layout">
+  <div class="form">
+
+    <section class="card" id="kadAI" style="display:none;border-color:#ddd6fe;background:#faf8ff">
+      <div class="sec-t">✨ Isi automatik (AI)</div>
+      <div class="hint">Muat naik kertas kerja, surat jemputan atau poster program (PDF / gambar / Word). AI mengisi tajuk, aktiviti, tarikh, masa, jam berkumpul &amp; pulang, tempat, guru, pengangkutan, kategori, tujuan &amp; bayaran, serta mencadangkan format surat – semak sebelum cetak.</div>
+      <label class="btn soft" style="margin-top:8px;display:inline-flex">📄 Pilih fail program<input type="file" id="failAI" accept=".pdf,.docx,image/*" style="display:none"></label>
+    </section>
+
+    <section class="card">
+      <div class="sec-t">Surat</div>
+      <div class="row">
+        <div><label>Ruj. Kami</label><input type="text" data-k="ruj" placeholder="SMKDTHO.600-3/6/7 (23)"></div>
+        <div><label>Tarikh surat</label><input type="date" data-k="tarikhSurat"></div>
+      </div>
+      <label>Format surat</label>
+      <div class="chips">
+        <button type="button" class="chip" data-set="format" data-v="lawatan">Lawatan rasmi (SPI 9/2023 + Lampiran B)</button>
+        <button type="button" class="chip" data-set="format" data-v="biasa">Program biasa (1 muka + Surat Jawapan)</button>
+      </div>
+      <label>Tajuk: KEBENARAN MENYERTAI …</label>
+      <input type="text" data-k="tajuk" placeholder="cth: LAWATAN ILMIAH KE YAYASAN RESTU, SHAH ALAM">
+    </section>
+
+    <section class="card">
+      <div class="sec-t">Aktiviti</div>
+      <label>Aktiviti</label>
+      <textarea data-k="aktiviti" rows="2" placeholder="cth: Program Khidmat Sosial Universiti (USR), Lawatan Ilmiah di Yayasan Restu"></textarea>
+      <div class="row">
+        <div><label>Tarikh</label><input type="date" data-k="mula"></div>
+        <div><label>Sehingga <span class="muted">(pilihan)</span></label><input type="date" data-k="tamat"></div>
+      </div>
+      <div class="readout" id="tarikhOut"></div>
+      <label>Masa</label>
+      <input type="text" data-k="masa" placeholder="cth: 7.30 pagi - 4.00 petang">
+      <div class="chips" id="masaChips"></div>
+      <label>Tempat</label>
+      <input type="text" data-k="tempat" placeholder="cth: Yayasan Restu, Shah Alam, Selangor">
+      <label><span id="lblGuru">Guru bertugas</span> <span class="muted">(satu nama setiap baris)</span></label>
+      <textarea data-k="guru" rows="3" placeholder="Ustaz Abdul Muhaimin bin Abirerah"></textarea>
+      <label>Pengangkutan</label>
+      <input type="text" data-k="pengangkutan" placeholder="cth: Bas sekolah">
+      <div class="chips">
+        <button type="button" class="chip" data-set="pengangkutan" data-v="Bas sekolah">Bas sekolah</button>
+        <button type="button" class="chip" data-set="pengangkutan" data-v="Diuruskan oleh pihak penganjur">Pihak penganjur</button>
+        <button type="button" class="chip" data-set="pengangkutan" data-v="Diuruskan oleh ibu bapa/penjaga">Ibu bapa/penjaga</button>
+        <button type="button" class="chip" data-set="pengangkutan" data-v="Tidak berkaitan">Tidak berkaitan</button>
+      </div>
+    </section>
+
+    <section class="card hanyaBiasa">
+      <div class="sec-t">Program biasa <span class="muted">(perenggan 3)</span></div>
+      <div class="row">
+        <div><label>Murid berkumpul di sekolah (jam)</label><input type="text" data-k="kumpul" placeholder="cth: 2.30 petang"></div>
+        <div><label>Dijangka kembali ke sekolah (jam)</label><input type="text" data-k="pulang" placeholder="cth: 6.00 petang"></div>
+      </div>
+      <label class="chk"><input type="checkbox" data-k="sukarela"> Penyertaan secara sukarela &amp; pergerakan murid di bawah tanggungjawab ibu bapa/penjaga</label>
+      <label>Rujukan surat (pilihan)</label>
+      <input type="text" data-k="rujJpw" placeholder="JPWPKL.600-10/2/6 Jld.89 (44)">
+    </section>
+
+    <section class="card">
+      <div class="sec-t"><span class="hanyaLawatan">Lampiran B <span class="muted">(borang ibu bapa)</span></span><span class="hanyaBiasa">Bayaran &amp; Surat Jawapan</span></div>
+      <div class="hanyaLawatan">
+      <label class="chk"><input type="checkbox" data-k="lampiran"> Sertakan Lampiran B</label>
+      <label>Kategori lawatan</label>
+      <input type="text" data-k="kategori" placeholder="Biarkan kosong jika bukan lawatan">
+      <div class="chips">
+        <button type="button" class="chip" data-set="kategori" data-v="Dalam Daerah">Dalam Daerah</button>
+        <button type="button" class="chip" data-set="kategori" data-v="Antara Daerah">Antara Daerah</button>
+        <button type="button" class="chip" data-set="kategori" data-v="Antara Negeri">Antara Negeri</button>
+        <button type="button" class="chip" data-set="kategori" data-v="Luar Negara">Luar Negara</button>
+      </div>
+      <label>Tujuan</label>
+      <textarea data-k="tujuan" rows="2" placeholder="cth: Memberikan pendedahan tentang seni, warisan dan ketamadunan Islam"></textarea>
+      </div>
+      <div class="row">
+        <div><label>Bayaran (RM)</label><input type="text" inputmode="decimal" data-k="wang" placeholder="0.00"></div>
+        <div><label>Catatan bayaran</label><input type="text" data-k="wangNota" placeholder="cth: kos ditanggung penganjur"></div>
+      </div>
+      <label>Kembalikan sebelum <span class="muted">(pilihan)</span></label>
+      <input type="date" data-k="kembali">
+    </section>
+
+    <section class="card">
+      <div class="sec-t">Senarai murid <span class="muted">(pilihan)</span></div>
+      <textarea data-k="murid" rows="5" placeholder="AHMAD BIN ALI | 4 Bestari&#10;SITI AISYAH BINTI OMAR | 4 Cemerlang"></textarea>
+      <div class="hint">Satu murid setiap baris: <b>Nama | Tingkatan</b>. Boleh tampal terus 2 lajur dari Excel. Setiap murid mendapat surat & Lampiran B sendiri dengan nama tercetak. Biarkan kosong untuk surat bertitik (isi tangan).</div>
+      <div class="readout" id="muridOut"></div>
+    </section>
+
+    <section class="card">
+      <details class="lagi" style="margin:0;border:0;padding:0">
+        <summary>Lagi pilihan (perenggan & penandatangan)</summary>
+        <label>Perenggan 2</label>
+        <textarea data-k="p2" rows="2"></textarea>
+        <label>Perenggan 4</label>
+        <textarea data-k="p4" rows="5"></textarea>
+        <label>Nama penandatangan</label>
+        <input type="text" data-k="ttdNama">
+        <label>Jawatan</label>
+        <input type="text" data-k="ttdJawatan">
+        <label class="chk"><input type="checkbox" data-k="bp"> Tandatangan bagi pihak (b.p.) Pengetua</label>
+      </details>
+    </section>
+
+    <div class="foot">
+      <button class="lnk" style="color:var(--muted);font-weight:500" onclick="kosongkan()">Kosongkan borang</button>
+      <div style="margin-top:8px">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener" style="font-weight:600;color:#5b5b66;text-decoration:none">SistemGuru.My</a></div>
+    </div>
+  </div>
+
+  <div class="preview-wrap">
+    <div class="preview-bar">
+      <span class="title">Pratonton</span>
+      <button class="btn primary" onclick="muatTurun()">⬇ PDF</button>
+      <button class="btn ghost" onclick="muatTurunWord()">⬇ Word</button>
+      <button class="btn ghost" onclick="cetak(sediakanSemua)">🖨 Cetak</button>
+      <div class="info" id="info"></div>
+    </div>
+    <div id="stage"><div id="scaler"><div id="pages"></div></div></div>
+  </div>
+</div>
+
+<nav class="navbar">
+  <button id="navBorang" class="on" onclick="lihat('borang')"><span class="ic">✏️</span>Borang</button>
+  <button id="navPratonton" onclick="lihat('pratonton')"><span class="ic">👁</span>Pratonton</button>
+  <button onclick="lihat('pratonton');muatTurun()"><span class="ic">⬇</span>PDF</button>
+  <button onclick="muatTurunWord()"><span class="ic">📝</span>Word</button>
+</nav>
+
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Menjana...</div></div></div>
+<div class="toast" id="toast"></div>
+
+<?!= include('Bersama') ?>
+<?!= include('Word') ?>
+<script>
+/* ===================== DATA ===================== */
+var LALAI_K = {
+  ruj: 'SMKDTHO.600-3/6/7 ( )', tarikhSurat: '', tajuk: '', aktiviti: '', mula: '', tamat: '', masa: '', tempat: '',
+  guru: '', pengangkutan: '', lampiran: true, kategori: '', tujuan: '', wang: '0.00', wangNota: '', kembali: '', murid: '',
+  p2: 'Dimaklumkan bahawa pihak sekolah akan menyertai aktiviti seperti berikut:',
+  p4: 'Pihak sekolah akan berusaha untuk menjaga keselamatan setiap murid yang terlibat. Murid terlibat akan diberi penerangan mengenai langkah-langkah / peraturan keselamatan (SOP) terlebih dahulu. Walau bagaimanapun, pihak sekolah tidak akan bertanggungjawab jika perkara yang tidak diingini berlaku terhadap anak jagaan tuan/puan sekiranya ingkar dengan arahan guru.',
+  ttdNama: ASET.sah_nama_penuh || SEKOLAH.pengetua, ttdJawatan: 'Pengetua', bp: false,
+  format: 'lawatan', kumpul: '', pulang: '', sukarela: true, rujJpw: 'JPWPKL.600-10/2/6 Jld.89 (44)'
+};
+var STORE_K = 'ezdtho_kebenaran_v1';
+var K = Object.assign({}, LALAI_K, bacaLS(STORE_K) || {});
+K.tarikhSurat = isoHariIni();              // tarikh surat sentiasa hari ini apabila dibuka
+if (!K.mula) K.mula = isoHariIni();
+
+/* ===================== MURID ===================== */
+function senaraiMurid() {
+  return String(K.murid || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+    var p = l.split(/\t|\||;/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; });
+    return { nama: (p[0] || '').replace(/^\d+\s*[.)]\s*/, ''), ting: p[1] || '' };
+  });
+}
+
+/* ===================== HALAMAN ===================== */
+function titik(lebar) { return '<span class="titik" style="min-width:' + (lebar || 200) + 'px"></span>'; }
+function baris(lbl, nilai, tebal) { return '<tr><td>' + lbl + '</td><td class="t">:</td><td' + (tebal ? ' class="b"' : '') + '>' + nilai + '</td></tr>'; }
+function tarikhAktiviti() { return tJulat(bacaTarikh(K.mula), bacaTarikh(K.tamat)); }
+
+function halamanSurat(m) {
+  var tajuk = (K.tajuk || K.aktiviti || 'AKTIVITI').trim();
+  var guru = String(K.guru || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).map(esc).join('<br>');
+  var p5 = 'Sila lengkapkan dan kembalikan LAMPIRAN B' + (K.kembali ? ' selewat-lewatnya pada <b>' + esc(tHari(bacaTarikh(K.kembali))) + '</b>' : '') +
+           ' jika tuan/puan membenarkan anak/anak jagaan tuan/puan untuk menyertai aktiviti di atas.';
+  var murid = m ? '<span class="nama-m">' + esc(m.nama) + '</span>' : titik(260);
+  var ting = m && m.ting ? '<b>' + esc(m.ting) + '</b>' : titik(90);
+  var no = 4, p = [];
+  p.push('<div class="np" style="text-align:left"><span>3.</span><div>Anak/anak jagaan tuan/puan ' + murid + ' Tingkatan : ' + ting + ' telah terpilih untuk mengambil bahagian dalam program tersebut.</div></div>');
+  if (K.p4.trim()) p.push('<div class="np"><span>' + (no++) + '.</span><div>' + escBr(K.p4) + '</div></div>');
+  if (K.lampiran) p.push('<div class="np"><span>' + (no++) + '.</span><div>' + p5 + '</div></div>');
+  return '<div class="a4 surat"><div class="isi"><div class="in">' + kepalaSurat() +
+    '<table class="ruj"><tr><td>Ruj. Kami</td><td>: ' + esc(K.ruj) + '</td></tr><tr><td>Tarikh</td><td>: ' + esc(tPanjang(bacaTarikh(K.tarikhSurat))) + '</td></tr></table>' +
+    '<p>Ibu / Bapa / Penjaga Murid<br>' + esc(SEKOLAH.pendek) + '</p>' +
+    '<p>Tuan/Puan,</p>' +
+    '<p class="tajuk">KEBENARAN MENYERTAI ' + esc(tajuk) + '</p>' +
+    '<p>Perkara di atas adalah dirujuk.</p>' +
+    '<div class="np"><span>2.</span><div>' + escBr(K.p2) + '</div></div>' +
+    '<table class="butir">' +
+      baris('Aktiviti', escBr(K.aktiviti || '-'), true) +
+      baris('Tarikh/Hari', esc(tarikhAktiviti())) +
+      baris('Masa', esc(K.masa || '-')) +
+      baris('Tempat', esc(K.tempat || '-')) +
+      (guru ? baris('Guru Bertugas', guru) : '') +
+      (K.pengangkutan ? baris('Pengangkutan', esc(K.pengangkutan)) : '') +
+    '</table>' + p.join('') +
+    '<p>Sekian, terima kasih.</p>' +
+    '<p class="b" style="margin-bottom:.2em">‘MALAYSIA MADANI’</p><p class="b">‘BERKHIDMAT UNTUK NEGARA’</p>' +
+    '<p>Saya yang menjalankan amanah,</p><div class="ttd"></div>' +
+    '<p><b>(' + esc(String(K.ttdNama || '').toUpperCase()) + ')</b><br>' + esc(K.ttdJawatan) +
+      (K.bp ? '<br>b.p. Pengetua' : '') + '<br>' + esc(SEKOLAH.pendek) + '<br>' + esc(SEKOLAH.bandar) + '</p>' +
+    '</div></div>' + kakiSurat() + '</div>';
+}
+
+function halamanLampiran(m) {
+  var butir = '';
+  if (K.kategori) butir += baris('Kategori Lawatan', esc(K.kategori));
+  if (K.tujuan) butir += baris(K.kategori ? 'Tujuan Lawatan' : 'Tujuan', escBr(K.tujuan));
+  if (!K.kategori) butir += baris('Aktiviti', escBr(K.aktiviti || '-'));
+  butir += baris('Tempat', esc(K.tempat || '-')) + baris('Tarikh/Hari', esc(tarikhAktiviti()));
+  var no = 2, isi = [];
+  var wang = String(K.wang || '').trim();
+  if (wang) isi.push('<div class="np"><span>' + (no++) + '.</span><div>Wang penyertaan ' + (K.kategori ? 'lawatan sekolah' : 'aktiviti') + ' ini ialah <b>RM ' +
+      esc(wang) + '</b>' + (K.wangNota ? ' (' + esc(K.wangNota) + ')' : '') + '.</div></div>');
+  isi.push('<div class="np"><span>' + (no++) + '.</span><div>Butiran Diri Murid<table class="isian" style="margin-top:.3em;width:100%">' +
+    '<tr><td>' + (no - 1) + '.1 &nbsp;Nama</td><td class="t">:</td><td class="l">' + (m ? '<span class="nama-m">' + esc(m.nama) + '</span>' : '&nbsp;') + '</td></tr>' +
+    '<tr><td>' + (no - 1) + '.2 &nbsp;No. KP/Sijil Lahir</td><td class="t">:</td><td class="l">&nbsp;</td></tr>' +
+    '<tr><td>' + (no - 1) + '.3 &nbsp;Tingkatan</td><td class="t">:</td><td class="l">' + (m && m.ting ? '<b>' + esc(m.ting) + '</b>' : '&nbsp;') + '</td></tr></table></div></div>');
+  isi.push('<div class="np"><span>' + (no++) + '.</span><div>Perlindungan Insurans:<br>Murid ini dilindungi oleh skim/Perlindungan Insurans Sekolah/Persendirian* (nyatakan nama syarikat dan nombor polisi jika ada polisi peribadi)<div class="garis"></div><div class="garis"></div></div></div>');
+  isi.push('<div class="np"><span>' + (no++) + '.</span><div>Tahap Kesihatan Murid<br>Anak/anak jagaan saya menghidap alahan/penyakit berikut dan sedang menerima rawatan yang dinyatakan:' +
+    '<table class="sakit"><tr><th style="width:50%">Alahan / Penyakit</th><th>Rawatan dan Keperluan Khas</th></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div></div>');
+  isi.push('<div class="np"><span>' + (no++) + '.</span><div>Saya juga membenarkan pihak penganjur untuk mengambil langkah-langkah yang perlu bagi mendapatkan rawatan kecemasan kepada anak/anak jagaan saya bagi maksud memberi bantuan awal.</div></div>');
+
+  return '<div class="a4 surat"><div class="isi" style="top:52px;bottom:48px"><div class="in">' +
+    '<p class="kanan b">LAMPIRAN B</p>' +
+    '<p class="tengah b" style="margin:0">SURAT KEBENARAN IBU BAPA</p><p class="tengah kecil">(Dikembalikan kepada sekolah)</p>' +
+    '<p>Pengetua<br>' + esc(SEKOLAH.pendek) + '<br>' + esc(SEKOLAH.bandar) + '</p>' +
+    '<p style="text-align:justify">Merujuk kepada surat tuan <b>' + esc(K.ruj) + '</b>, saya membenarkan <b>anak/anak jagaan saya</b> seperti nama di bawah untuk menyertai ' +
+      (K.kategori ? 'kegiatan lawatan murid sekolah' : 'aktiviti') + ' seperti yang berikut:</p>' +
+    '<table class="butir">' + butir + '</table>' + isi.join('') +
+    '<table style="width:100%;margin-top:1.4em;border-collapse:collapse"><tr><td style="vertical-align:bottom">' +
+      '<div style="border-bottom:1.5px dotted #000;width:260px;height:2.4em"></div>Tandatangan Ibu Bapa/Penjaga Murid</td>' +
+      '<td style="vertical-align:bottom;text-align:right">Tarikh : ' + titik(130) + '</td></tr></table>' +
+    '<table class="isian" style="width:100%;margin-top:.8em">' +
+      ['Nama Ibu Bapa/Penjaga', 'No. Kad Pengenalan', 'Alamat Rumah', '', 'Telefon Pejabat', 'Telefon Rumah', 'Telefon Bimbit'].map(function (l) {
+        return '<tr><td>' + l + '</td><td class="t">' + (l ? ':' : '') + '</td><td class="l">&nbsp;</td></tr>';
+      }).join('') + '</table>' +
+    '<p style="margin-top:.8em"><i><b>*Potong jika tidak berkenaan</b></i></p>' +
+    '</div></div></div>';
+}
+
+/* ===================== PROGRAM BIASA (A4 melintang: surat + Surat Jawapan) ===================== */
+function guruSenarai() { return String(K.guru || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+function bayaranTeks() {
+  var w = String(K.wang || '').trim(), n = parseFloat(w.replace(/[^\d.]/g, ''));
+  if (!w || !n) return 'Tiada' + (K.wangNota ? ' (' + K.wangNota + ')' : ' (percuma)');
+  return 'RM ' + n.toFixed(2) + (K.wangNota ? ' (' + K.wangNota + ')' : '');
+}
+function perenggan3Biasa(m) {
+  var s = '';
+  if (m) s += 'Anak/jagaan tuan/puan, ' + m.nama.toUpperCase() + (m.ting ? ' (Tingkatan ' + m.ting + ')' : '') + ', telah terpilih untuk menyertai program ini. ';
+  if (K.kumpul) s += 'Murid berkumpul di sekolah pada jam ' + K.kumpul + (K.pulang ? ' dan dijangka kembali ke sekolah pada jam ' + K.pulang : '') + '. ';
+  else if (K.pulang) s += 'Murid dijangka kembali ke sekolah pada jam ' + K.pulang + '. ';
+  if (K.sukarela) s += 'Penyertaan adalah secara sukarela dan pergerakan murid ke program ini di bawah tanggungjawab ibu bapa/penjaga sepenuhnya' + (K.rujJpw ? ' (rujukan ' + K.rujJpw + ')' : '') + '.';
+  return s.trim();
+}
+function halamanBiasa(m) {
+  var tajuk = (K.tajuk || K.aktiviti || 'AKTIVITI').trim().toUpperCase();
+  var g = guruSenarai(), tS = tPanjang(bacaTarikh(K.tarikhSurat));
+  var bt = baris('Aktiviti', escBr(K.aktiviti || '-'), true) + baris('Tarikh/Hari', esc(tarikhAktiviti() || '-')) + baris('Masa', esc(K.masa || '-')) + baris('Tempat', esc(K.tempat || '-'));
+  g.forEach(function (n, i) { bt += baris(i ? '' : 'Guru Pengiring', esc(n)); });
+  if (K.pengangkutan) bt += baris('Pengangkutan', esc(K.pengangkutan));
+  bt += baris('Bayaran', esc(bayaranTeks()));
+  var no = 3, p = [], p3 = perenggan3Biasa(m);
+  if (p3) p.push('<div class="np"><span>' + (no++) + '.</span><div>' + esc(p3).replace(esc(m ? m.nama.toUpperCase() : '\u0000'), '<b>$&</b>') + '</div></div>');
+  if (K.p4.trim()) p.push('<div class="np"><span>' + (no++) + '.</span><div>' + escBr(K.p4) + '</div></div>');
+  p.push('<div class="np"><span>' + (no++) + '.</span><div>Tuan/puan dimohon melengkapkan Surat Jawapan di sebelah dan mengembalikannya kepada guru pengiring' +
+    (K.kembali ? ' selewat-lewatnya pada <b>' + esc(tPanjang(bacaTarikh(K.kembali))) + '</b>' : '') + '.</div></div>');
+  var kiri = '<div class="in">' +
+    '<table class="ruj"><tr><td>Ruj. Kami</td><td>: ' + esc(K.ruj) + '</td></tr><tr><td>Tarikh</td><td>: ' + esc(tS) + '</td></tr></table>' +
+    '<p>Ibu Bapa / Penjaga Murid<br>' + esc(SEKOLAH.pendek) + ', ' + esc(SEKOLAH.bandar) + '</p><p>Tuan/Puan,</p>' +
+    '<p class="tajuk">KEBENARAN MENYERTAI ' + esc(tajuk) + '</p>' +
+    '<p>Dengan segala hormatnya perkara di atas adalah dirujuk.</p>' +
+    '<div class="np"><span>2.</span><div>' + escBr(K.p2) + '</div></div><table class="butir">' + bt + '</table>' + p.join('') +
+    '<p style="margin-bottom:.2em">Sekian, terima kasih.</p><p class="b" style="margin-bottom:.1em">“MALAYSIA MADANI”</p><p class="b">“BERKHIDMAT UNTUK NEGARA”</p>' +
+    '<p style="margin-bottom:0">Saya yang menjalankan amanah,</p><div class="ttd"></div>' +
+    '<p style="margin:0"><b>(' + esc(String(K.ttdNama || '').toUpperCase()) + ')</b><br>' + esc(K.ttdJawatan) + (K.bp ? '<br>b.p. Pengetua' : '') + '<br>' + esc(SEKOLAH.pendek) + ', ' + esc(SEKOLAH.bandar) + '</p></div>';
+  var isian = function (l, v) { return '<tr><td>' + l + '</td><td class="l">' + (v || '&nbsp;') + '</td></tr>'; };
+  var kanan = '<div class="in"><div class="jtajuk">SURAT JAWAPAN</div>' +
+    '<p>Pengetua<br>' + esc(SEKOLAH.pendek) + '<br>' + esc(SEKOLAH.alamat) + '</p>' +
+    '<table style="width:100%;border-collapse:collapse;margin-bottom:.55em"><tr><td>Tuan,</td><td style="text-align:right">Tarikh: ' + titik(150) + '</td></tr></table>' +
+    '<p class="tajuk">KEBENARAN IBU BAPA/PENJAGA MENYERTAI ' + esc(tajuk) + '</p>' +
+    '<p style="text-align:justify">Merujuk kepada surat tuan bilangan ' + esc(K.ruj) + ' bertarikh ' + esc(tS) + ', saya,</p>' +
+    '<table class="isian">' + isian('Nama Ibu/Bapa/Penjaga :') + isian('No. Kad Pengenalan :') +
+      isian('ibu/bapa/penjaga kepada :', m ? '<span class="nama-m">' + esc(m.nama) + '</span>' : '') + '</table>' +
+    '<table class="isian"><tr><td>No. K/P Murid :</td><td class="l" style="width:48%">&nbsp;</td><td style="padding-left:10px;width:1%;white-space:nowrap">Tingkatan :</td><td class="l">' + (m && m.ting ? '<b>' + esc(m.ting) + '</b>' : '&nbsp;') + '</td></tr></table>' +
+    '<p style="text-align:justify;margin-top:.4em">dengan ini <b>*MEMBENARKAN / TIDAK MEMBENARKAN</b> anak/jagaan saya menyertai aktiviti tersebut.</p>' +
+    '<div class="np"><span>2.</span><div>Saya maklum bahawa pihak sekolah telah memberikan penerangan serta mengambil langkah keselamatan dan pengawasan sebaik-baiknya. Sekiranya berlaku perkara di luar jangkaan, saya tidak akan membuat sebarang tuntutan terhadap guru dan pihak sekolah.</div></div>' +
+    '<div class="np"><span>3.</span><div>Saya memberi kebenaran kepada pihak sekolah atau wakilnya untuk memberikan rawatan atau pertolongan cemas kepada anak/jagaan saya sekiranya didapati perlu.</div></div>' +
+    '<table class="isian"><tr><td>4.&nbsp;&nbsp; Alahan/penyakit (jika ada) :</td><td class="l">&nbsp;</td></tr><tr><td>5.&nbsp;&nbsp; No. telefon untuk dihubungi semasa kecemasan :</td><td class="l">&nbsp;</td></tr></table>' +
+    '<p style="margin:.5em 0 .1em">Sekian, terima kasih.</p><p>Yang benar,</p><div class="ttd"></div>' +
+    '<div style="border-bottom:1.5px dotted #000;width:240px"></div><p>(Tandatangan Ibu/Bapa/Penjaga)</p>' +
+    '<table class="isian">' + isian('Nama :') + isian('No. Telefon :') + '</table>' +
+    '<p style="margin-top:.4em"><i>*Potong yang tidak berkenaan</i></p></div>';
+  return '<div class="a4 surat ml"><div class="isi">' + kepalaSurat() + '<div class="dua"><div class="kol">' + kiri + '</div><div class="kol">' + kanan + '</div></div></div></div>';
+}
+/* Pratonton: lebar halaman ikut format (melintang 1123px) */
+function skala() {
+  var st = $('stage'), sc = $('scaler');
+  if (!st || !st.clientWidth) return;
+  var w = K.format === 'biasa' ? 1123 : 794, s = Math.min(1, st.clientWidth / w);
+  sc.style.width = w + 'px'; sc.style.transform = 'scale(' + s + ')';
+  st.style.height = (sc.scrollHeight * s) + 'px';
+}
+/* PDF melintang (format Program biasa) */
+function pdfMelintang(namaFail, sediakan) {
+  if (typeof html2canvas === 'undefined' || !window.jspdf) { toast('Pustaka PDF belum dimuatkan. Semak internet & muat semula halaman.'); return; }
+  overlay(true, 'Menyediakan dokumen...');
+  var sc = $('scaler'), st = $('stage');
+  var balik = function () { sc.style.transform = ''; st.style.overflow = 'hidden'; renderNow(); };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+    if (sediakan) sediakan();
+    sc.style.transform = 'none'; st.style.overflow = 'visible';
+    var hs = [].slice.call(document.querySelectorAll('#pages .a4')), pdf = new window.jspdf.jsPDF({ orientation: 'l', unit: 'mm', format: 'a4', compress: true }), i = 0;
+    (function seterusnya() {
+      if (i >= hs.length) { balik(); pdf.save(namaFail); overlay(false); toast('✅ PDF dimuat turun (' + hs.length + ' halaman).'); if (window.tawarSokong) tawarSokong(); return; }
+      overlay(true, 'Menjana halaman ' + (i + 1) + ' / ' + hs.length + '...');
+      html2canvas(hs[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: -window.scrollY, windowWidth: 1400 }).then(function (cv) {
+        if (i > 0) pdf.addPage('a4', 'l');
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 297, 210); i++; setTimeout(seterusnya, 10);
+      }).catch(function (e) { balik(); overlay(false); toast('❌ Ralat: ' + esc(e.message || e), 8000); });
+    })();
+  });
+}
+function biasaW(m) {
+  var asal = { sz: WX.sz, after: WX.after, line: WX.line };
+  WX.sz = 9; WX.after = 60; WX.line = 240;
+  var tajuk = (K.tajuk || K.aktiviti || 'AKTIVITI').trim().toUpperCase(), tS = tPanjang(bacaTarikh(K.tarikhSurat)), L = '', R = '';
+  var np = function (no, runs) { return WX.p(WX.r(no) + WX.tab() + runs, { ind: { l: 397, h: 397 }, tabs: [397], jc: 'both' }); };
+  var bt = [['Aktiviti', K.aktiviti || '-', true], ['Tarikh/Hari', tarikhAktiviti() || '-'], ['Masa', K.masa || '-'], ['Tempat', K.tempat || '-']];
+  guruSenarai().forEach(function (n, i) { bt.push([i ? '' : 'Guru Pengiring', n]); });
+  if (K.pengangkutan) bt.push(['Pengangkutan', K.pengangkutan]);
+  bt.push(['Bayaran', bayaranTeks()]);
+  L += WX.p(WX.r('Ruj. Kami') + WX.tab() + WX.r(': ' + K.ruj), { tabs: [1000], after: 0 }) + WX.p(WX.r('Tarikh') + WX.tab() + WX.r(': ' + tS), { tabs: [1000] });
+  L += WX.p(WX.r('Ibu Bapa / Penjaga Murid\n' + SEKOLAH.pendek + ', ' + SEKOLAH.bandar)) + WX.p(WX.r('Tuan/Puan,'));
+  L += WX.p(WX.r('KEBENARAN MENYERTAI ' + tajuk, { b: true }), { jc: 'both' }) + WX.p(WX.r('Dengan segala hormatnya perkara di atas adalah dirujuk.'));
+  L += np('2.', WX.r(K.p2));
+  L += WX.tbl(bt.map(function (b) { return [{ c: WX.p(WX.r(b[0]), { after: 0 }) }, { c: WX.p(WX.r(b[0] || b[1] ? ':' : ''), { after: 0 }) }, { c: WX.p(WX.r(b[1], { b: !!b[2] }), { after: 0 }) }]; }), [1500, 200, 5100], { ind: 397 }) + WX.p('', { after: 40 });
+  var no = 3, p3 = perenggan3Biasa(m);
+  if (p3) L += np((no++) + '.', WX.r(p3));
+  if (K.p4.trim()) L += np((no++) + '.', WX.r(K.p4));
+  L += np((no++) + '.', WX.r('Tuan/puan dimohon melengkapkan Surat Jawapan di sebelah dan mengembalikannya kepada guru pengiring' + (K.kembali ? ' selewat-lewatnya pada ' : '')) + (K.kembali ? WX.r(tPanjang(bacaTarikh(K.kembali)), { b: true }) : '') + WX.r('.'));
+  L += WX.p(WX.r('Sekian, terima kasih.'), { after: 0 }) + WX.p(WX.r('“MALAYSIA MADANI”', { b: true }), { after: 0 }) + WX.p(WX.r('“BERKHIDMAT UNTUK NEGARA”', { b: true }));
+  L += WX.p(WX.r('Saya yang menjalankan amanah,'), { after: 0 }) + WX.kosong(2);
+  L += WX.p(WX.r('(' + String(K.ttdNama || '').toUpperCase() + ')', { b: true }) + WX.r('\n' + K.ttdJawatan + (K.bp ? '\nb.p. Pengetua' : '') + '\n' + SEKOLAH.pendek + ', ' + SEKOLAH.bandar), { after: 0 });
+  var tt = '……………………………………………………';
+  R += WX.p(WX.r('SURAT JAWAPAN', { b: true, u: true }), { jc: 'center' });
+  R += WX.p(WX.r('Pengetua\n' + SEKOLAH.pendek + '\n' + SEKOLAH.alamat));
+  R += WX.p(WX.r('Tuan,') + WX.tab() + WX.r('Tarikh: ………………………'), { tabs: [{ v: 'right', pos: 6800 }] });
+  R += WX.p(WX.r('KEBENARAN IBU BAPA/PENJAGA MENYERTAI ' + tajuk, { b: true }), { jc: 'both' });
+  R += WX.p(WX.r('Merujuk kepada surat tuan bilangan ' + K.ruj + ' bertarikh ' + tS + ', saya,'), { jc: 'both' });
+  R += WX.p(WX.r('Nama Ibu/Bapa/Penjaga : ' + tt)) + WX.p(WX.r('No. Kad Pengenalan : ' + tt));
+  R += WX.p(WX.r('ibu/bapa/penjaga kepada : ') + (m ? WX.r(m.nama.toUpperCase(), { b: true }) : WX.r(tt)));
+  R += WX.p(WX.r('No. K/P Murid : ………………………  Tingkatan : ') + (m && m.ting ? WX.r(m.ting, { b: true }) : WX.r('……………………')));
+  R += WX.p(WX.r('dengan ini ') + WX.r('*MEMBENARKAN / TIDAK MEMBENARKAN', { b: true }) + WX.r(' anak/jagaan saya menyertai aktiviti tersebut.'), { jc: 'both' });
+  R += np('2.', WX.r('Saya maklum bahawa pihak sekolah telah memberikan penerangan serta mengambil langkah keselamatan dan pengawasan sebaik-baiknya. Sekiranya berlaku perkara di luar jangkaan, saya tidak akan membuat sebarang tuntutan terhadap guru dan pihak sekolah.'));
+  R += np('3.', WX.r('Saya memberi kebenaran kepada pihak sekolah atau wakilnya untuk memberikan rawatan atau pertolongan cemas kepada anak/jagaan saya sekiranya didapati perlu.'));
+  R += np('4.', WX.r('Alahan/penyakit (jika ada) : ' + tt)) + np('5.', WX.r('No. telefon untuk dihubungi semasa kecemasan : ………………………'));
+  R += WX.p(WX.r('Sekian, terima kasih.'), { after: 0 }) + WX.p(WX.r('Yang benar,'), { after: 0 }) + WX.kosong(2);
+  R += WX.p(WX.r(tt), { after: 0 }) + WX.p(WX.r('(Tandatangan Ibu/Bapa/Penjaga)'));
+  R += WX.p(WX.r('Nama : ' + tt)) + WX.p(WX.r('No. Telefon : ' + tt)) + WX.p(WX.r('*Potong yang tidak berkenaan', { i: true }));
+  var x = WX.tbl([[{ c: L }, { c: R }]], [7699, 7699], { grid: true, pad: 115 });
+  WX.sz = asal.sz; WX.after = asal.after; WX.line = asal.line;
+  return x;
+}
+
+/* ===================== WORD (.docx) ===================== */
+var TITIK_W = '…………………………………………………';
+function npW(no, runs, o) { return WX.p(WX.r(no) + WX.tab() + runs, Object.assign({ ind: { l: 567, h: 567 }, tabs: [567], jc: 'both' }, o || {})); }
+function npTajukW(no, tajuk, isi) {
+  return WX.p(WX.r(no) + WX.tab() + WX.r(tajuk), { ind: { l: 567, h: 567 }, tabs: [567], after: 20 }) +
+         WX.p(WX.r(isi), { ind: { l: 567 }, jc: 'both', after: 60 });
+}
+function butirW(baris, ind) {
+  return WX.tbl(baris.map(function (b) {
+    return [{ c: WX.p(WX.r(b[0]), { after: 40 }) }, { c: WX.p(WX.r(':'), { after: 40 }) }, { c: WX.p(WX.r(b[1], { b: !!b[2] }), { after: 40 }) }];
+  }), [2000, 230, 9552 - (ind || 567) - 2230], { ind: ind || 567 }) + WX.p('', { after: 80 });
+}
+function suratW(m) {
+  var asal = { sz: WX.sz, after: WX.after, line: WX.line };
+  WX.sz = 10.5; WX.after = 90; WX.line = 252;   // muat satu halaman seperti surat asal
+  var tajuk = (K.tajuk || K.aktiviti || 'AKTIVITI').trim().toUpperCase();
+  var b = [['Aktiviti', K.aktiviti || '-', true], ['Tarikh/Hari', tarikhAktiviti()], ['Masa', K.masa || '-'], ['Tempat', K.tempat || '-']];
+  var guru = String(K.guru || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).join('\n');
+  if (guru) b.push(['Guru Bertugas', guru]);
+  if (K.pengangkutan) b.push(['Pengangkutan', K.pengangkutan]);
+  var no = 4, x = '';
+  x += WX.p(WX.r('Ruj. Kami') + WX.tab() + WX.r(': ' + K.ruj), { ind: { l: 5500 }, tabs: [6700], after: 0, before: 120 });
+  x += WX.p(WX.r('Tarikh') + WX.tab() + WX.r(': ' + tPanjang(bacaTarikh(K.tarikhSurat))), { ind: { l: 5500 }, tabs: [6700], after: 240 });
+  x += WX.p(WX.r('Ibu / Bapa / Penjaga Murid\n' + SEKOLAH.pendek), { after: 140 });
+  x += WX.p(WX.r('Tuan/Puan,'), { after: 140 });
+  x += WX.p(WX.r('KEBENARAN MENYERTAI ' + tajuk, { b: true }), { after: 140 });
+  x += WX.p(WX.r('Perkara di atas adalah dirujuk.'), { after: 140 });
+  x += npW('2.', WX.r(K.p2));
+  x += butirW(b);
+  x += npW('3.', WX.r('Anak/anak jagaan tuan/puan ') + (m ? WX.r(m.nama.toUpperCase(), { b: true }) : WX.r(TITIK_W)) +
+      WX.r(' Tingkatan : ') + (m && m.ting ? WX.r(m.ting, { b: true }) : WX.r('……………………')) +
+      WX.r(' telah terpilih untuk mengambil bahagian dalam program tersebut.'), { jc: 'left' });
+  if (K.p4.trim()) x += npW((no++) + '.', WX.r(K.p4));
+  if (K.lampiran) x += npW((no++) + '.', WX.r('Sila lengkapkan dan kembalikan LAMPIRAN B' +
+      (K.kembali ? ' selewat-lewatnya pada ' : '')) + (K.kembali ? WX.r(tHari(bacaTarikh(K.kembali)), { b: true }) : '') +
+      WX.r(' jika tuan/puan membenarkan anak/anak jagaan tuan/puan untuk menyertai aktiviti di atas.'));
+  x += WX.p(WX.r('Sekian, terima kasih.'), { after: 140 });
+  x += WX.p(WX.r('‘MALAYSIA MADANI’', { b: true }), { after: 40 });
+  x += WX.p(WX.r('‘BERKHIDMAT UNTUK NEGARA’', { b: true }), { after: 140 });
+  x += WX.p(WX.r('Saya yang menjalankan amanah,'), { after: 0 });
+  x += WX.kosong(2);
+  x += WX.p(WX.r('(' + String(K.ttdNama || '').toUpperCase() + ')', { b: true }) + WX.r('\n' + K.ttdJawatan + (K.bp ? '\nb.p. Pengetua' : '') +
+      '\n' + SEKOLAH.pendek + '\n' + SEKOLAH.bandar), { after: 0 });
+  WX.sz = asal.sz; WX.after = asal.after; WX.line = asal.line;
+  return x;
+}
+function lampiranW(m) {
+  var szAsal = WX.sz, x = '';
+  var asalA = WX.after, asalL = WX.line;
+  WX.sz = 9.5; WX.after = 80; WX.line = 240;   // Lampiran B lebih padat supaya muat satu halaman
+  var b = [];
+  if (K.kategori) b.push(['Kategori Lawatan', K.kategori]);
+  if (K.tujuan) b.push([K.kategori ? 'Tujuan Lawatan' : 'Tujuan', K.tujuan]);
+  if (!K.kategori) b.push(['Aktiviti', K.aktiviti || '-']);
+  b.push(['Tempat', K.tempat || '-'], ['Tarikh/Hari', tarikhAktiviti()]);
+  var titikSel = function (t, bold) { return { c: WX.p(t ? WX.r(t, { b: bold, caps: bold }) : '', { after: 20 }), bdr: { bottom: 'dotted' } }; };
+  x += WX.p(WX.r('LAMPIRAN B', { b: true }), { jc: 'right', after: 160 });
+  x += WX.p(WX.r('SURAT KEBENARAN IBU BAPA', { b: true }), { jc: 'center', after: 0 });
+  x += WX.p(WX.r('(Dikembalikan kepada sekolah)', { sz: 9 }), { jc: 'center', after: 200 });
+  x += WX.p(WX.r('Pengetua\n' + SEKOLAH.pendek + '\n' + SEKOLAH.bandar), { after: 160 });
+  x += WX.p(WX.r('Merujuk kepada surat tuan ') + WX.r(K.ruj, { b: true }) + WX.r(', saya membenarkan ') + WX.r('anak/anak jagaan saya', { b: true }) +
+      WX.r(' seperti nama di bawah untuk menyertai ' + (K.kategori ? 'kegiatan lawatan murid sekolah' : 'aktiviti') + ' seperti yang berikut:'), { jc: 'both' });
+  x += butirW(b);
+  var no = 2;
+  var wang = String(K.wang || '').trim();
+  if (wang) x += npW((no++) + '.', WX.r('Wang penyertaan ' + (K.kategori ? 'lawatan sekolah' : 'aktiviti') + ' ini ialah ') +
+      WX.r('RM ' + wang, { b: true }) + WX.r((K.wangNota ? ' (' + K.wangNota + ')' : '') + '.'));
+  var n3 = no++;
+  x += npW(n3 + '.', WX.r('Butiran Diri Murid'), { after: 40 });
+  x += WX.tbl([
+    [{ c: WX.p(WX.r(n3 + '.1  Nama'), { after: 20 }) }, { c: WX.p(WX.r(':'), { after: 20 }) }, titikSel(m && m.nama, true)],
+    [{ c: WX.p(WX.r(n3 + '.2  No. KP/Sijil Lahir'), { after: 20 }) }, { c: WX.p(WX.r(':'), { after: 20 }) }, titikSel('')],
+    [{ c: WX.p(WX.r(n3 + '.3  Tingkatan'), { after: 20 }) }, { c: WX.p(WX.r(':'), { after: 20 }) }, titikSel(m && m.ting, true)]
+  ], [2400, 230, 6355], { ind: 567, h: 300 }) + WX.p('', { after: 80 });
+  x += npTajukW((no++) + '.', 'Perlindungan Insurans:', 'Murid ini dilindungi oleh skim/Perlindungan Insurans Sekolah/Persendirian* (nyatakan nama syarikat dan nombor polisi jika ada polisi peribadi)');
+  x += WX.tbl([[titikSel('')], [titikSel('')]], [8985], { ind: 567, h: 340 }) + WX.p('', { after: 80 });  // 2 baris bertitik
+  x += npTajukW((no++) + '.', 'Tahap Kesihatan Murid', 'Anak/anak jagaan saya menghidap alahan/penyakit berikut dan sedang menerima rawatan yang dinyatakan:');
+  x += WX.tbl([[{ c: WX.p(WX.r('Alahan / Penyakit'), { after: 0 }) }, { c: WX.p(WX.r('Rawatan dan Keperluan Khas'), { after: 0 }) }], [{}, {}], [{}, {}], [{}, {}]],
+      [4492, 4493], { ind: 567, grid: true, h: 300 }) + WX.p('', { after: 120 });
+  x += npW((no++) + '.', WX.r('Saya juga membenarkan pihak penganjur untuk mengambil langkah-langkah yang perlu bagi mendapatkan rawatan kecemasan kepada anak/anak jagaan saya bagi maksud memberi bantuan awal.'));
+  x += WX.tbl([[
+    { c: WX.kosong(1) + WX.p(WX.r('……………………………………………'), { after: 0 }) + WX.p(WX.r('Tandatangan Ibu Bapa/Penjaga Murid'), { after: 0 }) },
+    { c: WX.kosong(1) + WX.p(WX.r('Tarikh : ……………………'), { jc: 'right', after: 0 }), va: 'bottom' }
+  ]], [5000, 4552]) + WX.p('', { after: 120 });
+  x += WX.tbl(['Nama Ibu Bapa/Penjaga', 'No. Kad Pengenalan', 'Alamat Rumah', '', 'Telefon Pejabat', 'Telefon Rumah', 'Telefon Bimbit'].map(function (l) {
+    return [{ c: WX.p(WX.r(l), { after: 20 }) }, { c: WX.p(WX.r(l ? ':' : ''), { after: 20 }) }, titikSel('')];
+  }), [2600, 230, 6722], { h: 300 }) + WX.p('', { after: 80 });
+  x += WX.p(WX.r('*Potong jika tidak berkenaan', { b: true, i: true }), { after: 0 });
+  WX.sz = szAsal; WX.after = asalA; WX.line = asalL;
+  return x;
+}
+function muatTurunWord() {
+  if (!K.aktiviti.trim() && !K.tajuk.trim()) { toast('Sila isi aktiviti atau tajuk surat dahulu.'); return; }
+  var senarai = senaraiMurid(), list = senarai.length ? senarai : [null], sek = [];
+  list.forEach(function (m) {
+    if (K.format === 'biasa') { sek.push({ xml: biasaW(m), kepala: true, kaki: false, land: true, mar: { t: 1300, b: 454, l: 720, r: 720, h: 340, f: 340 } }); return; }
+    sek.push({ xml: suratW(m), kepala: true, kaki: true });
+    if (K.lampiran) sek.push({ xml: lampiranW(m), kepala: false, kaki: false, mar: { t: 680, b: 454, h: 340, f: 340 } });
+  });
+  buatDocx(sek, 'Surat Kebenaran - ' + namaFailSelamat(K.tajuk || K.aktiviti) + '.docx');
+}
+
+/* ===================== RENDER ===================== */
+var _rt, _st;
+function render() { clearTimeout(_rt); _rt = setTimeout(renderNow, 120); clearTimeout(_st); _st = setTimeout(function () { simpanLS(STORE_K, K); }, 500); }
+function binaHalaman(semua) {
+  var senarai = senaraiMurid(), list = senarai.length ? (semua ? senarai : senarai.slice(0, 1)) : [null];
+  var biasa = K.format === 'biasa';
+  document.body.classList.toggle('f-biasa', biasa);
+  $('gayaHalaman').textContent = biasa ? '@media print { @page { size: A4 landscape; margin: 0; } }' : '';
+  $('pages').innerHTML = list.map(function (m) { return biasa ? halamanBiasa(m) : halamanSurat(m) + (K.lampiran ? halamanLampiran(m) : ''); }).join('');
+  if (biasa) document.querySelectorAll('#pages .a4 .kol').forEach(function (k) { muatkan(k, k.firstChild, 13, 8); });
+  else document.querySelectorAll('#pages .a4 .isi').forEach(function (box) { muatkan(box, box.firstChild, 14.5, 10.5); });
+  return senarai.length;
+}
+function renderNow() {
+  var n = binaHalaman(false);
+  $('tarikhOut').textContent = tarikhAktiviti() ? '→ ' + tarikhAktiviti() : '';
+  $('muridOut').textContent = n ? '✓ ' + n + ' murid · PDF akan mengandungi ' + n * (K.format === 'biasa' ? 1 : (K.lampiran ? 2 : 1)) + ' halaman' : '';
+  $('lblGuru').textContent = K.format === 'biasa' ? 'Guru pengiring' : 'Guru bertugas';
+  $('info').textContent = n > 1 ? 'Pratonton murid pertama. PDF/Cetak mengandungi semua ' + n + ' murid.' : '';
+  tandaChip(K);
+  skala();
+}
+function sediakanSemua() { binaHalaman(true); }
+function muatTurun() {
+  if (!K.aktiviti.trim() && !K.tajuk.trim()) { toast('Sila isi aktiviti atau tajuk surat dahulu.'); return; }
+  (K.format === 'biasa' ? pdfMelintang : eksportPDF)('Surat Kebenaran - ' + namaFailSelamat(K.tajuk || K.aktiviti) + '.pdf', sediakanSemua);
+}
+function kosongkan() {
+  if (!confirm('Kosongkan borang? Ruj. Kami & penandatangan dikekalkan.')) return;
+  var keep = { ruj: K.ruj, ttdNama: K.ttdNama, ttdJawatan: K.ttdJawatan, bp: K.bp, p2: K.p2, p4: K.p4, format: K.format, sukarela: K.sukarela, rujJpw: K.rujJpw };
+  Object.assign(K, LALAI_K, keep, { tarikhSurat: isoHariIni(), mula: isoHariIni() }); // ubah objek sama (pengikatan borang kekal)
+  mula();
+}
+
+/* ===================== MULA ===================== */
+function mula() {
+  $('masaChips').innerHTML = [[450, 780], [450, 960], [480, 720], [840, 1020]].map(function (c) {
+    var t = teksMasa(c[0], c[1]); return '<button type="button" class="chip" data-set="masa" data-v="' + t + '">' + t + '</button>';
+  }).join('') + '<button type="button" class="chip" data-set="masa" data-v="Sepanjang hari">Sepanjang hari</button>';
+  ikatBorang(K, render);
+  renderNow();
+}
+/* ---------- AI: isi borang daripada dokumen program (tiada data murid dihantar) ---------- */
+function adaPelayan() { return window.google && google.script && google.script.run; }
+if (adaPelayan()) google.script.run.withSuccessHandler(function (r) { if (r && r.ada) $('kadAI').style.display = ''; }).lawatanAIStatus();
+function isiK(o) {
+  Object.keys(o).forEach(function (k) {
+    var v = o[k]; if (v === '' || v == null) return;
+    K[k] = v; var el = document.querySelector('[data-k="' + k + '"]');
+    if (el) { if (el.type === 'checkbox') el.checked = !!v; else el.value = v; }
+  });
+  simpanLS(STORE_K, K); render();
+}
+$('failAI').addEventListener('change', function (e) {
+  var f = e.target.files[0]; if (!f) return; e.target.value = '';
+  if (f.size > 8e6) { toast('Fail terlalu besar (maks 8 MB).'); return; }
+  overlay(true, '✨ AI sedang membaca dokumen…');
+  var sedia = /\.docx$/i.test(f.name)
+    ? f.arrayBuffer().then(function (b) { return JSZip.loadAsync(b); }).then(function (z) { return z.file('word/document.xml').async('string'); })
+        .then(function (x) { return { teks: x.split(/<\/w:p>/).map(function (p) { return (p.match(/<w:t(?: [^>]*)?>[^<]*/g) || []).map(function (t) { return t.replace(/<w:t(?: [^>]*)?>/, ''); }).join(''); }).join('\n') }; })
+    : f.arrayBuffer().then(function (b) { var u = new Uint8Array(b), bin = ''; for (var i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return { b64: btoa(bin), jenis: f.type || 'application/pdf' }; });
+  sedia.then(function (data) {
+    return new Promise(function (ok, gagal) { google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { gagal(new Error(e && e.message || e)); }).lawatanAI('kebenaran', data); });
+  }).then(function (r) {
+    overlay(false);
+    var o = { tajuk: r.tajuk, aktiviti: r.aktiviti, masa: r.masa, tempat: r.tempat, pengangkutan: r.pengangkutan, kategori: r.kategori, tujuan: r.tujuan, wangNota: r.wangNota };
+    if (/^\d{4}-\d{2}-\d{2}$/.test(r.mula)) o.mula = r.mula;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(r.tamat) && r.tamat !== r.mula) o.tamat = r.tamat;
+    if (r.guru && r.guru.length) o.guru = r.guru.join('\n');
+    if (typeof r.wang === 'number') o.wang = r.wang ? r.wang.toFixed(2) : '0.00';
+    if (r.kategori) o.lampiran = true;
+    if (r.format === 'lawatan' || r.format === 'biasa') o.format = r.format;
+    if (r.kumpul) o.kumpul = r.kumpul; if (r.pulang) o.pulang = r.pulang;
+    isiK(o);
+    toast('✨ Borang diisi oleh AI' + (o.format ? ' · format dicadangkan: <b>' + (o.format === 'biasa' ? 'Program biasa' : 'Lawatan rasmi') + '</b>' : '') + ' – sila semak sebelum cetak.', 6000);
+  }).catch(function (err) { overlay(false); toast('AI gagal: ' + err.message, 6000); });
+});
+
+pasangPautanUtama();
+ikatChip(K, render);
+mula();
+if (document.fonts) document.fonts.ready.then(renderNow);
+</script>
+</body>
+</html>

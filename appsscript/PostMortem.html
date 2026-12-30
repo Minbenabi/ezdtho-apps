@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Post-Mortem peperiksaan (statistik + AI + PPTX templat panitia) · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-Mortem · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px 14px 40px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .kad.ai { border-color: #ddd6fe; background: #faf8ff; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); } .btn.ungu { background: #6d28d9; color: #fff; } .btn.kecil { padding: 6px 10px; font-size: 12.5px; }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .muatnaik { display: block; border: 2px dashed #b6c3d6; border-radius: 12px; padding: 11px; text-align: center; cursor: pointer; color: var(--biru3); font-weight: 600; background: #f8fafc; margin-top: 6px; font-size: 13px; }
+  .muatnaik input { display: none; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], input[type=number], textarea, select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.45; }
+  .grid3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0 10px; } .grid3 > * { min-width: 0; }
+  .grid3k { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 8px; } .grid3k > * { min-width: 0; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 8px; } .grid4 > * { min-width: 0; }
+  .skrol { overflow-x: auto; margin-top: 8px; -webkit-overflow-scrolling: touch; }
+  table.st { border-collapse: collapse; font-size: 12px; min-width: 100%; } table.st th, table.st td { border: 1px solid #cbd5e1; padding: 4px 5px; text-align: center; white-space: nowrap; }
+  table.st th { background: #1e40af; color: #fff; font-weight: 600; } table.st td.l { text-align: left; font-weight: 700; background: #eff6ff; }
+  .gp { display: grid; grid-template-columns: repeat(7, minmax(72px, 1fr)); gap: 6px; } .gp div { min-width: 0; } .gp label { margin: 4px 0 2px; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gp input { padding: 7px 6px; font-size: 14px; text-align: center; }
+  canvas { max-width: 100%; height: auto; display: block; margin: 10px auto 0; border-radius: 10px; background: #fff; }
+  details.lp { border: 1px solid var(--line); border-radius: 12px; margin-top: 10px; background: #fff; }
+  details.lp > summary { cursor: pointer; padding: 12px; font-weight: 700; color: var(--biru); list-style: none; display: flex; }
+  details.lp > summary::after { content: '▾'; margin-left: auto; color: var(--muted); } details.lp[open] > summary::after { content: '▴'; }
+  details.lp > div { padding: 0 12px 12px; }
+  .prog { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 6px; margin-top: 6px; } .prog input { padding: 7px 8px; font-size: 13px; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; } .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  @media (max-width: 600px) { .grid3, .grid4 { grid-template-columns: 1fr 1fr; } .gp { grid-template-columns: repeat(4, 1fr); } .prog { grid-template-columns: 1fr 1fr; } .butang .btn { flex: 1 1 auto; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>Post-Mortem Peperiksaan</b></div>
+<main>
+  <div class="kad">
+    <div class="tj"><span class="no">1</span>Subjek &amp; peperiksaan</div>
+    <label>Subjek</label><input type="text" data-f="subjek" placeholder="TASAWWUR ISLAM">
+    <div class="grid3k"><div><label>Tingkatan</label><input type="text" data-f="ting" placeholder="5"></div><div><label>Tahun</label><input type="text" data-f="tahun"></div><div></div></div>
+    <div class="grid3k"><div><label>Peperiksaan 1</label><input type="text" data-l="0"></div><div><label>Peperiksaan 2</label><input type="text" data-l="1"></div><div><label>Peperiksaan 3</label><input type="text" data-l="2"></div></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no">2</span>Markah murid<span class="k" id="jumMurid"></span></div>
+    <div class="sub">Satu baris seorang: <b>Nama | Kelas | <span class="lb0"></span> | <span class="lb1"></span> | <span class="lb2"></span></b> – markah, gred atau <b>TH</b>.</div>
+    <textarea data-f="murid" rows="7" placeholder="AHMAD BIN ALI | 5A | 78 | 81 |&#10;SITI AISYAH BINTI OMAR | 5B | 45 | TH |"></textarea>
+    <div class="butang"><label class="btn garis kecil" style="margin:0">📊 Import Excel<input type="file" id="failExcel" accept=".xlsx,.xls,.csv" style="display:none"></label><button class="btn garis kecil" onclick="templatExcel()">⬇ Templat Excel</button></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no">3</span>Statistik (automatik)</div>
+    <div class="sub">Gred SPM: A+ 90–100 · A 80–89 · A- 70–79 · B+ 65–69 · B 60–64 · C+ 55–59 · C 50–54 · D 45–49 · E 40–44 · G 0–39. GP = Σ(bil × nilai gred) ÷ bil ambil.</div>
+    <div class="skrol"><div id="statGred"></div></div>
+    <div class="skrol"><div id="statBand"></div></div>
+    <div id="statKritikal" class="sub" style="margin-top:8px"></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no">4</span>Perbandingan GPMP</div>
+    <div class="sub">Nilai daripada markah diisi automatik (boleh ubah). Isi nilai peperiksaan lalu &amp; ETR.</div>
+    <div class="gp" id="gp"></div>
+    <canvas id="graf" width="600" height="371"></canvas>
+  </div>
+
+  <div class="kad ai">
+    <div class="tj"><span class="no" style="background:#6d28d9">5</span>✨ Laporan panitia</div>
+    <div class="sub">AI menulis isu/faktor, cadangan, langkah intervensi (setiap peperiksaan) serta kekuatan/kelemahan berdasarkan statistik di atas. Tambah catatan analisis item jika ada.</div>
+    <textarea id="nota" rows="3" style="margin-top:8px" placeholder="cth: Bahagian B soalan KBAT lemah; 5 calon tambahan baru masuk; kelas tambahan Sabtu sudah berjalan…"></textarea>
+    <div class="butang"><button class="btn ungu" onclick="janaAI()">✨ Tulis laporan dengan AI</button></div>
+    <div id="laporan"></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no">6</span>Jana Post-Mortem</div>
+    <div class="butang"><button class="btn utama" onclick="janaPptx()">⬇ PowerPoint (ikut templat panitia)</button></div>
+    <div class="sub" style="margin-top:6px">8 slaid: Tajuk · Perbandingan GPMP + graf · Rumusan pencapaian · Analisis markah &amp; gred · Murid gagal kritikal · Laporan <span class="lb0"></span> · Laporan <span class="lb1"></span> · Laporan <span class="lb2"></span>. Data disimpan automatik dalam peranti ini.</div>
+  </div>
+  <div class="foot">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+</main>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+
+<?!= include('Bersama') ?>
+<script>
+$('lnkUtama').href = pautan('');
+var GRED = ['A+', 'A', 'A-', 'B+', 'B', 'C+', 'C', 'D', 'E', 'G'], BATAS = [90, 80, 70, 65, 60, 55, 50, 45, 40, 0];
+var GP_LBL = ['PPT T4', 'ETR T4', 'PASA T4', 'PPT T5', 'PERCUBAAN SPM', 'ETR T5', 'KEPUTUSAN SPM'], GP_AUTO = { 3: 0, 4: 1, 6: 2 };
+var LALAI = { subjek: '', ting: '5', tahun: String(new Date().getFullYear()), label: ['PPT', 'PPC', 'SPM'], murid: '', gp: ['', '', '', '', '', '', ''], lap: null };
+var D = Object.assign({}, LALAI, bacaLS('pm_draf') || {}), ST = null;
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function simpan() { simpanLS('pm_draf', D); }
+function f2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
+
+/* ---------- borang ---------- */
+function isiBorang() {
+  document.querySelectorAll('[data-f]').forEach(function (el) { el.value = D[el.getAttribute('data-f')] || ''; });
+  document.querySelectorAll('[data-l]').forEach(function (el) { el.value = D.label[+el.getAttribute('data-l')]; });
+  label(); kira();
+}
+function label() { [0, 1, 2].forEach(function (i) { document.querySelectorAll('.lb' + i).forEach(function (s) { s.textContent = D.label[i]; }); }); }
+var _t;
+document.querySelector('main').addEventListener('input', function (e) {
+  var f = e.target.getAttribute('data-f'), l = e.target.getAttribute('data-l'), g = e.target.getAttribute('data-g');
+  if (f) D[f] = e.target.value; else if (l != null) { D.label[+l] = e.target.value.trim() || ['PPT', 'PPC', 'SPM'][+l]; label(); } else if (g != null) { D.gp[+g] = e.target.value; lukisGraf(); simpan(); return; }
+  else if (e.target.closest('#laporan')) { bacaLaporan(); simpan(); return; } else return;
+  simpan(); clearTimeout(_t); _t = setTimeout(kira, 300);
+});
+
+/* ---------- statistik ---------- */
+function gredDari(v) {
+  v = String(v == null ? '' : v).trim().toUpperCase(); if (!v) return null;
+  if (v === 'TH' || v === 'T/H' || v === 'X') return { th: true };
+  if (GRED.indexOf(v) >= 0) return { g: GRED.indexOf(v), m: null };
+  var n = parseFloat(v.replace(',', '.')); if (isNaN(n)) return null;
+  for (var i = 0; i < BATAS.length; i++) if (n >= BATAS[i]) return { g: i, m: n };
+  return { g: 9, m: n };
+}
+function murid() {
+  return String(D.murid || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+    var p = l.split(/\t|\|/).map(function (x) { return x.trim(); }); return { nama: p[0], kelas: p[1] || '', e: [gredDari(p[2]), gredDari(p[3]), gredDari(p[4])], raw: [p[2] || '', p[3] || '', p[4] || ''] };
+  }).filter(function (m) { return m.nama; });
+}
+function kira() {
+  var M = murid(); $('jumMurid').textContent = M.length ? M.length + ' murid' : '';
+  ST = [0, 1, 2].map(function (e) {
+    var ada = M.filter(function (m) { return m.e[e]; }); if (!ada.length) return null;
+    var th = ada.filter(function (m) { return m.e[e].th; }).length, ambil = ada.filter(function (m) { return !m.e[e].th; });
+    var n = GRED.map(function () { return 0; }); ambil.forEach(function (m) { n[m.e[e].g]++; });
+    var A = ambil.length, lulus = A - n[9], gp = A ? n.reduce(function (s, x, i) { return s + x * i; }, 0) / A : 0;
+    var bm = ambil.filter(function (m) { return m.e[e].m != null; }).length === A && A > 0;
+    var band = function (a, b) { return ambil.filter(function (m) { return m.e[e].g === 9 && m.e[e].m != null && m.e[e].m >= a && m.e[e].m <= b; }).length; };
+    return { calon: ada.length, th: th, ambil: A, n: n, lulus: lulus, pLulus: A ? lulus / A * 100 : 0, gp: gp, cem: n[0] + n[1] + n[2], kep: n[3] + n[4] + n[5] + n[6], lul: n[7] + n[8], gagal: n[9],
+      hampir: bm ? band(30, 39.99) : null, sederhana: bm ? band(20, 29.99) : null, kritikal: bm ? band(0, 19.99) : null };
+  });
+  // gagal kritikal: markah < 20 dalam mana-mana peperiksaan bermarkah
+  ST.kritikal = M.filter(function (m) { return m.e.some(function (x) { return x && x.m != null && x.m < 20; }); });
+  lukisStat(); lukisGp();
+}
+function lukisStat() {
+  var h = '<table class="st"><tr><th rowspan="2">GRED</th><th rowspan="2">Bil Calon</th>' + GRED.map(function (g) { return '<th colspan="2">' + g + '</th>'; }).join('') + '<th rowspan="2">Bil Lulus</th><th rowspan="2">% Lulus</th><th rowspan="2">GP</th></tr><tr>' + GRED.map(function () { return '<th>Bil</th><th>%</th>'; }).join('') + '</tr>';
+  [0, 1, 2].forEach(function (e) { var s = ST[e]; h += '<tr><td class="l">' + esc2(D.label[e]) + '</td>' + (s ? '<td>' + s.calon + '</td>' + s.n.map(function (x) { return '<td>' + x + '</td><td>' + f2(s.ambil ? x / s.ambil * 100 : 0) + '</td>'; }).join('') + '<td>' + s.lulus + '</td><td>' + f2(s.pLulus) + '</td><td><b>' + f2(s.gp) + '</b></td>' : '<td colspan="24" style="color:#94a3b8">tiada data</td>') + '</tr>'; });
+  $('statGred').innerHTML = h + '</table>';
+  var b = '<table class="st" style="margin-top:8px"><tr><th>PEPERIKSAAN</th><th>CALON</th><th>TH</th><th>CEMERLANG<br>(A+,A,A-)</th><th>KEPUJIAN<br>(B+–C)</th><th>LULUS<br>(D,E)</th><th>HAMPIR LULUS<br>(30–39)</th><th>SEDERHANA<br>(20–29)</th><th>KRITIKAL<br>(0–19)</th></tr>';
+  [0, 1, 2].forEach(function (e) { var s = ST[e]; b += '<tr><td class="l">' + esc2(D.label[e]) + '</td>' + (s ? [s.calon, s.th, s.cem, s.kep, s.lul].map(function (x) { return '<td>' + x + '</td>'; }).join('') + (s.hampir == null ? '<td colspan="3">G: ' + s.gagal + '</td>' : '<td>' + s.hampir + '</td><td>' + s.sederhana + '</td><td>' + s.kritikal + '</td>') : '<td colspan="8" style="color:#94a3b8">tiada data</td>') + '</tr>'; });
+  $('statBand').innerHTML = b + '</table>';
+  $('statKritikal').innerHTML = ST.kritikal.length ? '⚠ <b>Gagal kritikal (markah &lt; 20):</b> ' + ST.kritikal.map(function (m) { return esc2(m.nama); }).join(', ') : '✓ Tiada murid gagal kritikal.';
+}
+
+/* ---------- GPMP ---------- */
+function nilaiGp(i) { if (D.gp[i] !== '' && D.gp[i] != null) return D.gp[i]; var e = GP_AUTO[i]; return e != null && ST && ST[e] ? f2(ST[e].gp) : ''; }
+function lukisGp() {
+  $('gp').innerHTML = GP_LBL.map(function (l, i) { var e = GP_AUTO[i], auto = e != null && ST && ST[e] ? f2(ST[e].gp) : '';
+    return '<div><label title="' + l + '">' + l + '</label><input type="text" inputmode="decimal" data-g="' + i + '" value="' + esc2(D.gp[i] || '') + '" placeholder="' + (auto || '–') + '"></div>'; }).join('');
+  lukisGraf();
+}
+function lukisGraf() {
+  var cv = $('graf'), x = cv.getContext('2d'), W = 600, H = 371, L = 46, R = 20, T = 34, B = 74;
+  x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  var v = GP_LBL.map(function (_, i) { var n = parseFloat(nilaiGp(i)); return isNaN(n) ? null : n; }), mx = Math.max(4, Math.ceil(Math.max.apply(null, v.filter(function (a) { return a != null; }).concat([0])) + 1));
+  var px = function (i) { return L + (W - L - R) * (i + .5) / 7; }, py = function (y) { return T + (H - T - B) * (1 - y / mx); };
+  x.font = '600 15px Poppins, Arial'; x.fillStyle = '#0b2545'; x.textAlign = 'center'; x.fillText('GPMP ' + (D.subjek || '').toUpperCase() + ' ' + D.tahun, W / 2, 20);
+  x.strokeStyle = '#e2e8f0'; x.lineWidth = 1; x.font = '11px Poppins, Arial'; x.fillStyle = '#64748b'; x.textAlign = 'right';
+  for (var g = 0; g <= mx; g += mx > 8 ? 2 : 1) { x.beginPath(); x.moveTo(L, py(g)); x.lineTo(W - R, py(g)); x.stroke(); x.fillText(g, L - 8, py(g) + 4); }
+  x.save(); GP_LBL.forEach(function (l, i) { x.save(); x.translate(px(i), H - B + 14); x.rotate(-Math.PI / 5); x.textAlign = 'right'; x.fillStyle = '#334155'; x.font = '600 10.5px Poppins, Arial'; x.fillText(l, 0, 0); x.restore(); }); x.restore();
+  x.strokeStyle = '#2563eb'; x.lineWidth = 3; x.beginPath(); var mula = true;
+  v.forEach(function (y, i) { if (y == null) { mula = true; return; } if (mula) x.moveTo(px(i), py(y)); else x.lineTo(px(i), py(y)); mula = false; }); x.stroke();
+  v.forEach(function (y, i) { if (y == null) return; x.fillStyle = '#fff'; x.strokeStyle = '#2563eb'; x.lineWidth = 2.5; x.beginPath(); x.arc(px(i), py(y), 5, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = '#1e3a8a'; x.font = '700 12px Poppins, Arial'; x.textAlign = 'center'; x.fillText(f2(y), px(i), py(y) - 11); });
+}
+
+/* ---------- Excel ---------- */
+$('failExcel').addEventListener('change', function (e) {
+  var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  f.arrayBuffer().then(function (b) {
+    var wb = XLSX.read(b, { type: 'array' }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    var h = (rows[0] || []).map(function (x) { return String(x).toUpperCase(); }), cari = function (re) { return h.findIndex(function (x) { return re.test(x); }); };
+    var iN = cari(/NAMA/), iK = cari(/KELAS/), iE = [cari(new RegExp(D.label[0].replace(/\W/g, '.?') + '|PERTENGAHAN|UASA')), cari(new RegExp(D.label[1].replace(/\W/g, '.?') + '|PERCUBAAN|TRIAL')), cari(new RegExp(D.label[2].replace(/\W/g, '.?') + '|SEBENAR'))];
+    if (iN < 0) { iN = 0; iK = 1; iE = [2, 3, 4]; } else rows = rows.slice(1);
+    var out = rows.filter(function (r) { return String(r[iN]).trim(); }).map(function (r) { return [r[iN], iK >= 0 ? r[iK] : ''].concat(iE.map(function (i) { return i >= 0 ? r[i] : ''; })).map(function (x) { return String(x).trim(); }).join(' | '); });
+    D.murid = out.join('\n'); simpan(); isiBorang(); toast('✓ ' + out.length + ' murid diimport.');
+  }).catch(function (er) { toast('Gagal baca Excel: ' + er.message); });
+});
+function templatExcel() {
+  var aoa = [['NAMA', 'KELAS', D.label[0], D.label[1], D.label[2]]].concat(murid().map(function (m) { return [m.nama, m.kelas].concat(m.raw); }));
+  if (aoa.length === 1) aoa.push(['AHMAD BIN ALI', '5A', 78, 81, ''], ['SITI AISYAH BINTI OMAR', '5B', 45, 'TH', '']);
+  var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 38 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];
+  var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Markah'); XLSX.writeFile(wb, 'Markah_PostMortem_' + (D.subjek || 'Subjek').replace(/\W+/g, '_') + '.xlsx');
+}
+
+/* ---------- laporan (AI + sunting) ---------- */
+function lapKosong() { var p = function () { return { isu: [], cadangan: [], intervensi: [] }; }; return { L1: p(), L2: p(), L3: { kekuatan: [], kelemahan: [], langkah: [] } }; }
+function lukisLaporan() {
+  var L = D.lap || lapKosong(), ta = function (k, v, r) { return '<textarea data-lp="' + k + '" rows="' + (r || 4) + '">' + esc2((v || []).join('\n')) + '</textarea>'; };
+  var prog = function (k, a) { a = (a || []).slice(0, 4); while (a.length < 4) a.push({ program: '', sasaran: '', tempoh: '', status: '' });
+    return '<label>Langkah intervensi (Program · Sasaran · Tempoh · Status)</label>' + a.map(function (p, i) { return '<div class="prog">' + ['program', 'sasaran', 'tempoh', 'status'].map(function (f) { return '<input type="text" data-pg="' + k + '.' + i + '.' + f + '" value="' + esc2(p[f]) + '" placeholder="' + f + '">'; }).join('') + '</div>'; }).join(''); };
+  $('laporan').innerHTML = [0, 1].map(function (e) { var k = 'L' + (e + 1); return '<details class="lp"' + (e === 0 ? ' open' : '') + '><summary>Laporan ' + esc2(D.label[e]) + ' Panitia</summary><div><label>Isu / faktor penurunan / peningkatan (satu baris satu)</label>' + ta(k + '.isu', L[k].isu) + '<label>Cadangan tindakan penambahbaikan</label>' + ta(k + '.cadangan', L[k].cadangan) + prog(k, L[k].intervensi) + '</div></details>'; }).join('') +
+    '<details class="lp"><summary>Laporan ' + esc2(D.label[2]) + ' Panitia</summary><div><label>Kekuatan</label>' + ta('L3.kekuatan', L.L3.kekuatan, 3) + '<label>Kelemahan</label>' + ta('L3.kelemahan', L.L3.kelemahan, 3) + '<label>Langkah penambahbaikan</label>' + ta('L3.langkah', L.L3.langkah, 3) + '</div></details>';
+}
+function bacaLaporan() {
+  var L = D.lap || lapKosong();
+  document.querySelectorAll('[data-lp]').forEach(function (t) { var k = t.getAttribute('data-lp').split('.'); L[k[0]][k[1]] = t.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); });
+  ['L1', 'L2'].forEach(function (k) { L[k].intervensi = [0, 1, 2, 3].map(function (i) { var o = {}; ['program', 'sasaran', 'tempoh', 'status'].forEach(function (f) { var el = document.querySelector('[data-pg="' + k + '.' + i + '.' + f + '"]'); o[f] = el ? el.value.trim() : ''; }); return o; }).filter(function (o) { return o.program; }); });
+  D.lap = L;
+}
+function ringkasStat() {
+  return [0, 1, 2].map(function (e) { var s = ST[e]; if (!s) return { peperiksaan: D.label[e], data: 'tiada' };
+    var o = { peperiksaan: D.label[e], calon: s.calon, tidakHadir: s.th, ambil: s.ambil, GP: +f2(s.gp), peratusLulus: +f2(s.pLulus), cemerlang: s.cem, kepujian: s.kep, lulusDE: s.lul, gagal: s.gagal, gred: {} };
+    GRED.forEach(function (g, i) { o.gred[g] = s.n[i]; }); if (s.hampir != null) { o.gagalHampirLulus = s.hampir; o.gagalSederhana = s.sederhana; o.gagalKritikal = s.kritikal; } return o; })
+    .concat([{ perbandinganGPMP: GP_LBL.map(function (l, i) { return l + ': ' + (nilaiGp(i) || '-'); }).join(', ') }, { muridGagalKritikal: ST.kritikal.length }]);
+}
+var AI_ADA = false;
+if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (r) { AI_ADA = !!(r && r.ada); }).lawatanAIStatus();
+function janaAI() {
+  if (!AI_ADA) { toast('AI belum diaktifkan oleh admin. Isi laporan secara manual.'); return; }
+  if (!ST || !ST.some(function (s) { return s; })) { toast('Masukkan markah murid dahulu.'); return; }
+  overlay(true, '✨ AI menganalisis keputusan…');
+  google.script.run.withSuccessHandler(function (r) { overlay(false); D.lap = r; simpan(); lukisLaporan(); toast('✨ Laporan ditulis oleh AI – semak & ubah.', 6000); })
+    .withFailureHandler(function (e) { overlay(false); toast('AI gagal: ' + (e && e.message || e), 7000); })
+    .lawatanAI('postMortem', { subjek: D.subjek, ting: D.ting, tahun: D.tahun, label: D.label, statistik: ringkasStat(), nota: $('nota').value.trim() });
+}
+
+/* ---------- PPTX ---------- */
+function xe(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function muatTemplat() {
+  if (window.PM_TEMPLAT) return Promise.resolve(window.PM_TEMPLAT);
+  return new Promise(function (ok, no) {
+    if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (t) { window.PM_TEMPLAT = JSON.parse(t); ok(window.PM_TEMPLAT); }).withFailureHandler(function (e) { no(new Error(e && e.message || e)); }).pmTemplat();
+    else fetch('PmTemplat.html').then(function (r) { return r.json(); }).then(function (t) { window.PM_TEMPLAT = t; ok(t); }, no);
+  });
+}
+function janaPptx() {
+  if (!D.subjek.trim()) { toast('Isi nama subjek dahulu.'); return; }
+  if (!ST || !ST.some(function (s) { return s; })) { toast('Masukkan markah murid dahulu.'); return; }
+  bacaLaporan(); overlay(true, 'Menyediakan PowerPoint…');
+  muatTemplat().then(function (T) {
+    var V = {}, L = D.lap || lapKosong();
+    var tetap = function (k, v) { V[k] = Array.isArray(v) ? v : [v == null ? '' : String(v)]; };
+    ['PEPERIKSAAN'].concat(GP_LBL).forEach(function (l, i) { tetap('H' + i, l); });
+    tetap('G0', 'GPMP ' + D.tahun); GP_LBL.forEach(function (_, i) { tetap('G' + (i + 1), nilaiGp(i)); });
+    [0, 1, 2].forEach(function (e) { var s = ST[e];
+      tetap('R' + e + '_0', D.label[e]); tetap('R' + e + '_1', s ? s.calon : '');
+      for (var g = 0; g < 10; g++) { tetap('R' + e + '_' + (2 + g * 2), s ? s.n[g] : ''); tetap('R' + e + '_' + (3 + g * 2), s ? f2(s.ambil ? s.n[g] / s.ambil * 100 : 0) : ''); }
+      tetap('R' + e + '_22', s ? s.lulus : ''); tetap('R' + e + '_23', s ? f2(s.pLulus) : ''); tetap('R' + e + '_24', s ? f2(s.gp) : '');
+      var a = s ? [D.label[e], s.calon, s.th, s.cem, s.kep, s.lul] : [D.label[e], '', '', '', '', ''];
+      a.forEach(function (x, j) { tetap('A' + e + '_' + j, x); });
+      if (s && s.hampir == null) { tetap('A' + e + '_6', 'G : ' + s.gagal); tetap('A' + e + '_7', ''); tetap('A' + e + '_8', ''); }
+      else { tetap('A' + e + '_6', s ? s.hampir : ''); tetap('A' + e + '_7', s ? s.sederhana : ''); tetap('A' + e + '_8', s ? s.kritikal : ''); }
+    });
+    ['L1', 'L2'].forEach(function (k, e) {
+      tetap(k + '_T0', 'ISU / FAKTOR PENURUNAN / FAKTOR PENINGKATAN'); tetap(k + '_T1', 'CADANGAN TINDAKAN PENAMBAHBAIKAN PANITIA');
+      tetap(k + '_ISU', L[k].isu); tetap(k + '_CAD', L[k].cadangan);
+      for (var i = 0; i < 4; i++) { var p = L[k].intervensi[i] || {}; tetap(k + '_P' + i, p.program || ''); tetap(k + '_S' + i, p.sasaran || ''); tetap(k + '_M' + i, p.tempoh || ''); tetap(k + '_U' + i, p.status || ''); }
+    });
+    tetap('L3_T0', 'KEKUATAN'); tetap('L3_T1', 'KELEMAHAN'); tetap('L3_T2', 'LANGKAH PENAMBAHBAIKAN');
+    tetap('L3_KUAT', L.L3.kekuatan); tetap('L3_LEMAH', L.L3.kelemahan); tetap('L3_LANGKAH', L.L3.langkah);
+    var para = function (k, nilai) { var t = T.para[k]; if (!t) return ''; return (nilai.length ? nilai : ['']).map(function (x) { return t.replace('{T}', xe(x)); }).join(''); };
+    var isi = function (xml) {
+      return xml.replace(/\{\{(\w+)\}\}/g, function (m, k) { return k === 'BARIS_KRITIKAL' ? m : para(k, V[k] || ['']); })
+        .replace(/\[\[(\w+)\]\]/g, function (m, k) { return xe({ TAHUN: D.tahun, TING: D.ting, SUBJEK: D.subjek.toUpperCase(), L1: D.label[0], L2: D.label[1], L3: D.label[2] }[k] || ''); });
+    };
+    var kr = ST.kritikal.length ? ST.kritikal : [null];
+    var baris = kr.slice(0, 12).map(function (m, i) {
+      var g = function (e) { return m && m.e[e] ? (m.e[e].th ? ['TH', 'TH'] : [m.e[e].m == null ? '' : m.e[e].m, GRED[m.e[e].g]]) : ['', '']; };
+      var nilai = m ? [i + 1, m.nama + (m.kelas ? ' (' + m.kelas + ')' : '')].concat(g(0), g(1), [m.e[2] ? (m.e[2].th ? 'TH' : GRED[m.e[2].g]) : '']) : ['', 'Tiada murid gagal kritikal', '', '', '', '', ''];
+      return T.baris5.replace(/\{\{K_(\d)\}\}/g, function (x, j) { return para('K_' + j, [String(nilai[+j])]); });
+    }).join('') + (kr.length > 12 ? T.baris5.replace(/\{\{K_(\d)\}\}/g, function (x, j) { return para('K_' + j, [j === '1' ? '… dan ' + (kr.length - 12) + ' murid lagi' : '']); }) : '');
+    var z = new JSZip();
+    Object.keys(T.fail).forEach(function (n) { z.file(n, T.fail[n], { base64: true }); });
+    Object.keys(T.slaid).forEach(function (i) { z.file('ppt/slides/slide' + i + '.xml', isi(T.slaid[i]).replace('{{BARIS_KRITIKAL}}', baris)); });
+    return new Promise(function (ok) { $('graf').toBlob(ok, 'image/png'); }).then(function (png) { z.file('ppt/media/image2.png', png); return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }); });
+  }).then(function (b) {
+    overlay(false); var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'POST MORTEM T' + D.ting + ' ' + D.subjek.toUpperCase() + ' ' + D.tahun + '.pptx'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 10000); toast('✅ PowerPoint Post-Mortem dimuat turun.'); tawarSokong();
+  }).catch(function (e) { overlay(false); toast('Gagal: ' + e.message, 7000); });
+}
+isiBorang(); lukisLaporan();
+</script>
+</body>
+</html>

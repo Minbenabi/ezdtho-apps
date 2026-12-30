@@ -1,0 +1,18 @@
+# Rahsia & persekitaran
+.env
+.env.*
+*.key
+*.pem
+.clasprc.json
+
+# Data peribadi (tidak dimuat naik ke repo awam)
+appsscript/HariJadiLalai.gs
+*.pdf
+*.xlsx
+
+# Hasil binaan & pakej
+*.zip
+dist/
+node_modules/
+__pycache__/
+alat/guru.json

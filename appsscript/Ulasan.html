@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Ulasan Murid pukal (AI, tanpa nama dihantar) · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ulasan Murid · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  main { max-width: 860px; margin: 0 auto; padding: 12px 14px 40px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); } .btn.ungu { background: #6d28d9; color: #fff; } .btn.kecil { padding: 6px 10px; font-size: 12.5px; }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], textarea, select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.45; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 10px; } .grid3 > * { min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font: 600 12.5px 'Poppins'; cursor: pointer; color: #334155; }
+  .chip.on { background: var(--biru); color: #fff; border-color: var(--biru); }
+  .m { border-bottom: 1px solid var(--line); padding: 10px 0; } .m:last-child { border: 0; } .m b { font-size: 13.5px; } .m span { font-size: 12px; color: var(--muted); }
+  .m textarea { margin-top: 6px; min-height: 70px; font-size: 13.5px; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; } .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr; } .butang .btn { flex: 1 1 auto; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>Ulasan Murid</b></div>
+<main>
+  <div class="kad">
+    <div class="tj"><span class="no">1</span>Jenis ulasan</div>
+    <div class="chips" id="jenis"></div>
+    <div class="grid3">
+      <div><label>Subjek / kelas / konteks</label><input type="text" data-f="konteks" placeholder="cth Sejarah 4 Amanah, UASA"></div>
+      <div><label>Bahasa</label><select data-f="bahasa"><option>Bahasa Melayu</option><option>English</option></select></div>
+      <div><label>Panjang</label><select data-f="panjang"><option>1–2 ayat ringkas</option><option selected>2–3 ayat</option><option>4–5 ayat terperinci</option></select></div>
+    </div>
+  </div>
+  <div class="kad">
+    <div class="tj"><span class="no">2</span>Senarai murid<span class="k" id="jum"></span></div>
+    <div class="sub">Satu baris seorang: <b>Nama | Markah | Catatan</b>. 🔒 Nama tidak dihantar kepada AI.</div>
+    <textarea data-f="senarai" rows="8" placeholder="AHMAD BIN ALI | 78 | aktif berbincang, tulisan kemas&#10;SITI AISYAH BINTI OMAR | TP3 | pendiam, kerap tidak siap kerja rumah"></textarea>
+    <div class="butang"><label class="btn garis kecil" style="margin:0">📊 Import Excel<input type="file" id="failExcel" accept=".xlsx,.xls,.csv" style="display:none"></label><button class="btn ungu" onclick="jana()">✨ Tulis ulasan semua murid</button></div>
+    <div class="sub" id="tiadaAI" style="display:none;margin-top:6px">AI belum diaktifkan oleh admin.</div>
+  </div>
+  <div class="kad" id="kadHasil" style="display:none">
+    <div class="tj"><span class="no" style="background:#16a34a">3</span>Ulasan<span class="k" id="jumH"></span></div>
+    <div class="sub">Semak &amp; ubah. Disimpan automatik dalam peranti ini.</div>
+    <div id="hasil"></div>
+    <div class="butang"><button class="btn utama" onclick="eksport()">⬇ Excel</button><button class="btn garis" onclick="salin()">📋 Salin semua</button></div>
+  </div>
+  <div class="foot">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+</main>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+<?!= include('Bersama') ?>
+<script>
+$('lnkUtama').href = pautan('');
+var JENIS = ['PBD mata pelajaran', 'Guru kelas (akademik & sahsiah)', 'Laporan kepada ibu bapa', 'Kokurikulum'];
+var D = Object.assign({ jenis: JENIS[0], konteks: '', bahasa: 'Bahasa Melayu', panjang: '2–3 ayat', senarai: '', hasil: {} }, bacaLS('ulasan_draf') || {}), AI_ADA = false;
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function simpan() { simpanLS('ulasan_draf', D); }
+function murid() { return String(D.senarai || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l, i) { var p = l.split(/\t|\|/).map(function (x) { return x.trim(); }); return { id: 'M' + (i + 1), nama: p[0], markah: p[1] || '', catatan: p.slice(2).join(', ') }; }); }
+function jantina(n) { return /\b(BINTI|BT\.?|A\/P)\b/i.test(n) ? 'perempuan' : /\b(BIN|B\.|A\/L)\b/i.test(n) ? 'lelaki' : 'tidak pasti'; }
+function kunci(m) { return m.nama.toUpperCase() + '|' + m.markah; }
+function isi() {
+  document.querySelectorAll('[data-f]').forEach(function (el) { el.value = D[el.getAttribute('data-f')] || ''; });
+  $('jenis').innerHTML = JENIS.map(function (j) { return '<button class="chip' + (D.jenis === j ? ' on' : '') + '">' + j + '</button>'; }).join('');
+  $('jum').textContent = murid().length ? murid().length + ' murid' : ''; lukis();
+}
+$('jenis').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; D.jenis = b.textContent; simpan(); isi(); });
+document.querySelector('main').addEventListener('input', function (e) {
+  var f = e.target.getAttribute('data-f'); if (f) { D[f] = e.target.value; simpan(); if (f === 'senarai') $('jum').textContent = murid().length + ' murid'; return; }
+  var k = e.target.getAttribute('data-k'); if (k) { D.hasil[k] = e.target.value; simpan(); }
+});
+function lukis() {
+  var M = murid().filter(function (m) { return D.hasil[kunci(m)]; });
+  $('kadHasil').style.display = M.length ? '' : 'none'; $('jumH').textContent = M.length + '/' + murid().length;
+  $('hasil').innerHTML = M.map(function (m) { return '<div class="m"><b>' + esc2(m.nama) + '</b> <span>' + esc2(m.markah) + '</span><textarea data-k="' + esc2(kunci(m)) + '">' + esc2(D.hasil[kunci(m)]) + '</textarea></div>'; }).join('');
+}
+$('failExcel').addEventListener('change', function (e) {
+  var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array' }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    var h = (rows[0] || []).map(function (x) { return String(x).toUpperCase(); }), iN = h.findIndex(function (x) { return /NAMA/.test(x); });
+    var iM = h.findIndex(function (x) { return /MARKAH|TP|GRED|SKOR/.test(x); }), iC = h.findIndex(function (x) { return /CATATAN|ULASAN|SIKAP|NOTA/.test(x); });
+    if (iN < 0) { iN = 0; iM = 1; iC = 2; } else rows = rows.slice(1);
+    D.senarai = rows.filter(function (r) { return String(r[iN]).trim(); }).map(function (r) { return [r[iN], iM >= 0 ? r[iM] : '', iC >= 0 ? r[iC] : ''].map(function (x) { return String(x).trim(); }).join(' | '); }).join('\n'); simpan(); isi(); toast('✓ ' + murid().length + ' murid diimport.');
+  });
+});
+if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (r) { AI_ADA = !!(r && r.ada); $('tiadaAI').style.display = AI_ADA ? 'none' : ''; }).lawatanAIStatus(); else $('tiadaAI').style.display = '';
+function jana() {
+  if (!AI_ADA) { toast('AI belum diaktifkan oleh admin.'); return; }
+  var M = murid(); if (!M.length) { toast('Masukkan senarai murid dahulu.'); return; }
+  var kump = []; for (var i = 0; i < M.length; i += 20) kump.push(M.slice(i, i + 20));
+  var ok = 0;
+  kump.reduce(function (pr, k, i) { return pr.then(function () {
+    overlay(true, '✨ AI menulis ulasan ' + (i * 20 + 1) + '–' + (i * 20 + k.length) + ' daripada ' + M.length + '…');
+    return new Promise(function (sah, no) { google.script.run.withSuccessHandler(sah).withFailureHandler(function (e) { no(new Error(e && e.message || e)); })
+      .lawatanAI('ulasan', { jenis: D.jenis, konteks: D.konteks, bahasa: D.bahasa, panjang: D.panjang, murid: k.map(function (m) { return { id: m.id, jantina: jantina(m.nama), markah: m.markah, catatan: m.catatan }; }) }); })
+      .then(function (r) { (r.ulasan || []).forEach(function (u) { var m = M.filter(function (x) { return x.id === u.id; })[0]; if (m) { D.hasil[kunci(m)] = u.teks; ok++; } }); simpan(); lukis(); });
+  }); }, Promise.resolve()).then(function () { overlay(false); toast('✨ ' + ok + ' ulasan siap – semak & ubah.', 6000); $('kadHasil').scrollIntoView({ behavior: 'smooth' }); tawarSokong(); })
+    .catch(function (e) { overlay(false); toast('AI gagal: ' + e.message, 7000); });
+}
+function eksport() {
+  var aoa = [['Bil', 'Nama', 'Markah / TP', 'Ulasan']].concat(murid().map(function (m, i) { return [i + 1, m.nama, m.markah, D.hasil[kunci(m)] || '']; }));
+  var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 5 }, { wch: 36 }, { wch: 10 }, { wch: 90 }];
+  var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Ulasan'); XLSX.writeFile(wb, 'Ulasan_' + (D.konteks || 'Murid').replace(/\W+/g, '_') + '.xlsx'); tawarSokong();
+}
+function salin() {
+  var t = murid().map(function (m, i) { return (i + 1) + '. ' + m.nama + '\n' + (D.hasil[kunci(m)] || ''); }).join('\n\n');
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('📋 Disalin.'); tawarSokong(); }, function () { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('📋 Disalin.'); });
+}
+isi();
+</script>
+</body>
+</html>

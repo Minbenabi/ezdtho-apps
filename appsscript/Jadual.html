@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Jadual Guru (penjana jadual waktu) · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jadual Guru · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --hijau: #16a34a; --hijau2: #dcfce7; --kuning: #b45309; --kuning2: #fef3c7; --merah: #dc2626;
+          --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; font-size: 17px; }
+  .atas b { font-size: 16px; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 30px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .kad.mati { opacity: .45; pointer-events: none; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 8px; }
+  .no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .kad.siap .no { background: var(--hijau); }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 11px 16px; font: 600 14px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.hijau { background: var(--hijau); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .muatnaik { display: block; border: 2px dashed #b6c3d6; border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; color: var(--biru3); font-weight: 600; margin-top: 8px; background: #f8fafc; }
+  .muatnaik input { display: none; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], input[type=date], input[type=time], input[type=number], select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 15px 'Poppins'; background: #fff; color: var(--ink); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; } .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 10px; }
+  .grid2 > *, .grid3 > * { min-width: 0; }
+  .ringkas { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .lc { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #e8edf5; color: var(--biru); }
+  .lc.ok { background: var(--hijau2); color: #166534; } .lc.am { background: var(--kuning2); color: var(--kuning); } .lc.sal { background: #fee2e2; color: #991b1b; }
+  .nota { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; margin-top: 12px; }
+  .amaran { background: var(--kuning2); border: 1px solid #fde68a; color: #78350f; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; margin-top: 10px; }
+  .amaran ul, .nota ul { margin: 4px 0 0; padding-left: 18px; max-height: 160px; overflow: auto; }
+  .ralat { background: #fee2e2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
+  table.ting { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+  table.ting th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 500; padding: 4px; }
+  table.ting td { padding: 3px 4px; }
+  table.ting td:first-child { font-weight: 600; white-space: nowrap; }
+  table.ting input { padding: 7px 8px; font-size: 14px; }
+  .masa { font-size: 11.5px; color: var(--biru3); }
+  .hari5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .hari5 label { margin-top: 4px; text-align: center; }
+  .bar { height: 10px; background: #e8edf5; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1e4a8a, #16a34a); transition: width .3s; }
+  #status { font-size: 13px; color: var(--biru); font-weight: 500; min-height: 1.4em; }
+  .pratonton { width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #e5e9f0; margin-top: 10px; }
+  .pratonton canvas { display: block; width: 100%; height: auto; background: #fff; }
+  .pilih { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .pilih > div { flex: 1 1 200px; min-width: 0; }
+  .mod { display: flex; gap: 6px; background: #e8edf5; padding: 5px; border-radius: 14px; margin: 8px 0 0; }
+  .mod button { flex: 1; border: 0; background: none; border-radius: 10px; padding: 9px 6px; font: 600 13.5px 'Poppins'; color: var(--muted); cursor: pointer; }
+  .mod button.on { background: #fff; color: var(--biru); box-shadow: 0 1px 4px rgba(11,37,69,.12); }
+  details.lagi { margin-top: 10px; } details.lagi summary { cursor: pointer; color: var(--biru3); font-weight: 600; font-size: 13px; }
+  .sunting { border: 1.5px solid #c7d2fe; background: #f5f7ff; border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .sunting .tj2 { font-weight: 700; color: var(--biru); font-size: 14px; }
+  .pratonton canvas { cursor: pointer; }
+  .ai { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #ede9fe; color: #5b21b6; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; }
+  .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #4ade80; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  @media (max-width: 520px) { .grid3 { grid-template-columns: 1fr 1fr; } .butang .btn { flex: 1 1 auto; } }
+
+  /* ===== Grid Induk (gaya aSc Timetables) ===== */
+  .gi { position: fixed; inset: 0; z-index: 80; background: #eef1f6; display: none; flex-direction: column; font-family: 'Poppins', system-ui, sans-serif; }
+  .gi.on { display: flex; }
+  .gi-atas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: linear-gradient(180deg, #fff, #f3f5f9); border-bottom: 1px solid #cfd6e2; }
+  .gi-atas b { font-size: 15px; color: #0b2545; margin-right: 6px; }
+  .gi-atas .sg { display: inline-flex; border: 1.5px solid #cfd6e2; border-radius: 10px; overflow: hidden; }
+  .gi-atas .sg button, .gi-atas > button { border: 0; background: #fff; padding: 7px 11px; font: 600 12.5px 'Poppins'; color: #334155; cursor: pointer; }
+  .gi-atas > button { border: 1.5px solid #cfd6e2; border-radius: 10px; }
+  .gi-atas .sg button.on { background: #0b2545; color: #fff; }
+  .gi-atas button:disabled { opacity: .4; }
+  .gi-atas input { border: 1.5px solid #cfd6e2; border-radius: 10px; padding: 7px 10px; font: 13px 'Poppins'; width: 150px; }
+  .gi-atas .isu { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #dcfce7; color: #166534; }
+  .gi-atas .isu.x { background: #fee2e2; color: #b91c1c; }
+  .gi-atas .tutup { margin-left: auto; background: #0b2545 !important; color: #fff !important; border-color: #0b2545 !important; }
+  .gi-badan { flex: 1; overflow: auto; position: relative; background: #fff; -webkit-overflow-scrolling: touch; }
+  .gi-grid { position: relative; }
+  .gi-kep { position: sticky; top: 0; z-index: 4; display: flex; background: #e9edf3; border-bottom: 1px solid #b9c2d0; }
+  .gi-kep .sudut { position: sticky; left: 0; z-index: 5; background: #e9edf3; border-right: 1px solid #b9c2d0; flex: 0 0 auto; }
+  .gi-hari { flex: 0 0 auto; border-right: 2px solid #8794a8; }
+  .gi-hari .nm { text-align: center; font: 700 11px 'Poppins'; color: #0b2545; padding: 3px 0 1px; border-bottom: 1px solid #c3cbd8; letter-spacing: .3px; }
+  .gi-hari .wk { display: flex; } .gi-hari .wk span { text-align: center; font: 600 9.5px 'Poppins'; color: #475569; border-right: 1px solid #d5dbe5; padding: 2px 0; }
+  .gi-brs { display: flex; height: var(--rh); border-bottom: 1px solid #d5dbe5; }
+  .gi-brs:nth-child(even) .gi-lbl { background: #f7f8fb; }
+  .gi-lbl { position: sticky; left: 0; z-index: 3; flex: 0 0 auto; background: #fff; border-right: 1px solid #b9c2d0; display: flex; align-items: center; padding: 0 8px; font: 600 11.5px 'Poppins'; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .gi-brs.aktif .gi-lbl { background: #22d3ee !important; color: #0b2545; }
+  .gi-jalur { position: relative; flex: 0 0 auto; }
+  .gi-sel { position: absolute; top: 0; bottom: 0; }
+  .gi-sel.ok { background: rgba(34,197,94,.22); } .gi-sel.tukar { background: rgba(250,204,21,.32); } .gi-sel.bt { background: rgba(239,68,68,.16); }
+  .gi-bk { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font: 700 11px 'Poppins'; line-height: 1.05; text-align: center; overflow: hidden; cursor: grab; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.15); touch-action: none; user-select: none; -webkit-user-select: none; padding: 0 2px; }
+  .gi-bk.tetap { cursor: not-allowed; opacity: .9; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 4px, transparent 4px 8px); }
+  .gi-bk.pilih { outline: 3px solid #0b2545; outline-offset: 1px; z-index: 2; }
+  .gi-bk.konflik { box-shadow: 0 0 0 2px #dc2626, inset 0 0 0 2px #fff; background-image: repeating-linear-gradient(135deg, rgba(220,38,38,.35) 0 5px, transparent 5px 10px); }
+  .gi-bk.hantu { opacity: .85; pointer-events: none; position: fixed; z-index: 90; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+  .gi-bawah { background: #dfe3ea; border-top: 1px solid #b9c2d0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); min-height: 74px; max-height: 32vh; overflow: auto; }
+  .gi-bawah .ft { font: 600 12.5px 'Poppins'; color: #1e293b; margin-bottom: 6px; }
+  .gi-bawah .ft small { font-weight: 500; color: #475569; }
+  .gi-cip { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gi-cip .gi-bk { position: static; display: inline-flex; min-width: 46px; height: 30px; padding: 0 8px; }
+  .gi-cip .gi-bk.belum { outline: 2px dashed #b91c1c; outline-offset: 1px; }
+  @media (max-width: 600px) { .gi-atas input { width: 110px; } .gi-atas b { width: 100%; } }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>Jadual Guru</b></div>
+
+<main>
+  <div class="kad" id="k1">
+    <div class="tj"><span class="no">1</span>Muat turun templat</div>
+    <div class="sub">Templat sudah berisi jadual semasa. Ubah hanya guru yang berpindah atau bertukar.</div>
+      <b>Nama guru semasa sudah dipra-isi</b> – ubah hanya guru yang berpindah atau bertukar. Subjek ditulis dengan <b>nama penuh</b>.</div>
+    <div class="butang"><button class="btn garis" onclick="muatTurunTemplat()">⬇ Templat Excel</button>
+      <label class="btn garis aiSahaja" style="display:none;margin:0;border-color:#ddd6fe;color:#5b21b6">✨ Isi nama guru daripada senarai (AI)<input type="file" id="failSenaraiAI" accept=".pdf,.docx,.xlsx,.xls,.csv,image/*" style="display:none"></label></div>
+    <div class="sub aiSahaja" style="display:none;margin-top:6px">AI membaca senarai subjek &amp; guru mengikut kelas (PDF/Word/Excel/gambar), memadankan nama guru yang terpotong, dan menghasilkan templat lengkap untuk disemak.</div>
+    <div id="infoAI"></div>
+  </div>
+
+  <div class="kad" id="k2">
+    <div class="tj"><span class="no">2</span>Muat naik templat yang lengkap</div>
+    <label class="muatnaik">📄 Pilih fail Excel (.xlsx)<input type="file" id="fail" accept=".xlsx,.xls"></label>
+    <div id="kotakLama" class="nota" style="display:none"></div>
+    <div class="sub" style="margin-top:8px">Sudah ada jadual siap? <label class="lnkFail" style="display:inline;color:var(--biru3);font-weight:600;cursor:pointer">📂 Buka fail jadual (.json)<input type="file" id="failJson" accept=".json,application/json" style="display:none"></label></div>
+    <div id="infoData"></div>
+  </div>
+
+  <div class="kad mati" id="k3">
+    <div class="tj"><span class="no">3</span>Tetapan masa (boleh diubah)</div>
+    <div class="grid3">
+      <div><label>Waktu pertama mula</label><input type="time" id="t_mula" value="07:30"></div>
+      <div><label>Tempoh satu waktu (minit)</label><input type="number" id="t_tempoh" min="10" max="90" value="30"></div>
+      <div><label>Bilangan waktu sehari</label><input type="number" id="t_bil" min="4" max="18" value="14"></div>
+    </div>
+    <label>Waktu rehat mengikut tingkatan</label>
+    <table class="ting"><thead><tr><th></th><th>Rehat selepas waktu ke-</th><th>Tempoh rehat (minit)</th></tr></thead><tbody id="jadTing"></tbody></table>
+    <div id="masaRehat" class="masa"></div>
+    <label>Waktu terakhir maksimum setiap hari</label>
+    <div class="hari5" id="hadHari"></div>
+    <details class="lagi"><summary>Tetapan lain</summary>
+      <div class="grid2">
+        <div><label>Had waktu mengajar guru sehari</label><input type="number" id="t_hadGuru" min="0" max="16" value="8"></div>
+        <div><label>Tarikh berkuat kuasa</label><input type="date" id="t_tarikh"></div>
+      </div>
+      <label>Tajuk jadual</label><input type="text" id="t_tajuk" value="JADUAL WAKTU GURU SESI PAGI 2026">
+      <label>Alamat (di bawah logo)</label><input type="text" id="t_alamat" value="SMK Desa Tun Hussein Onn, Jalan Jelatek, Kuala Lumpur">
+    </details>
+  </div>
+
+  <div class="kad mati" id="k4">
+    <div class="tj"><span class="no">4</span>Jana jadual</div>
+    <div class="sub">AI penyusun akan menyusun semua blok supaya <b>tiada guru / kelas bertindih</b>, rehat ikut tingkatan, subjek sama tidak berulang dalam sehari dan kelas tiada waktu kosong di tengah hari. Biasanya 1–3 minit.</div>
+    <div class="butang">
+      <button class="btn utama" id="btnJana" onclick="mulaJana(false)">⚡ Jana Jadual</button>
+      <button class="btn garis" id="btnHenti" onclick="hentiJana()" style="display:none">⏹ Berhenti &amp; guna hasil terbaik</button>
+      <button class="btn garis" id="btnTeruskan" onclick="mulaJana(true)" style="display:none">⏩ Teruskan mencari</button>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="status"></div>
+    <div id="laporan"></div>
+  </div>
+
+  <div class="kad mati" id="k5">
+    <div class="tj"><span class="no">5</span>Lihat &amp; cetak</div>
+    <div class="mod" id="mod"><button data-m="guru" class="on">👩‍🏫 Jadual Guru</button><button data-m="kelas">🏫 Jadual Kelas</button></div>
+    <div class="pilih">
+      <div><label id="lblPilih">Guru</label><select id="pilihNama"></select></div>
+      <button class="btn garis" onclick="pdfSatu()">⬇ PDF ini</button>
+    </div>
+    <div class="butang" style="margin-top:0"><button class="btn utama" style="width:100%" onclick="bukaInduk()">🗂️ Grid Induk (paparan gaya aSc) – lihat &amp; ubah semua guru</button></div>
+    <div class="pratonton"><canvas id="kanvas" width="1584" height="1224"></canvas></div>
+    <div class="sunting" id="sunting">
+      <div class="tj2">✏️ Betulkan secara manual (tanpa jana semula)</div>
+      <div class="sub">Tekan satu blok dalam jadual di atas (atau pilih di bawah), kemudian pilih hari &amp; waktu baharu. Jika di situ ada blok lain guru/kelas ini, kedua-duanya <b>ditukar</b>. Pertindihan ditanda <b style="color:#b91c1c">merah</b>.</div>
+      <label>Blok</label><select id="sBlok"></select>
+      <div class="grid2"><div><label>Pindah ke hari</label><select id="sHari"></select></div><div><label>Waktu mula</label><select id="sWaktu"></select></div></div>
+      <div class="butang"><button class="btn utama" onclick="alihBlok()">↔ Alih / Tukar</button><button class="btn garis" id="btnUndo" onclick="undoSunting()" disabled>↶ Batal langkah</button></div>
+      <div id="sStatus"></div>
+    </div>
+    <div class="butang">
+      <button class="btn utama" onclick="pdfSemua('guru')">⬇ PDF semua guru</button>
+      <button class="btn hijau" onclick="pdfSemua('kelas')">⬇ PDF semua kelas</button>
+      <button class="btn garis" onclick="eksportExcel()">⬇ Excel jadual induk</button>
+      <button class="btn garis" onclick="simpanFail()">💾 Simpan fail jadual</button>
+      <button class="btn hijau pelayanSahaja" style="display:none" onclick="terbitkan()">📤 Terbitkan untuk guru (Jadual Saya)</button>
+    </div>
+    <div class="nota">Cetak pada kertas <b>Letter / A4 melintang</b>, skala "Fit to page". Hasil ialah draf – semak &amp; sahkan sebelum diedarkan.</div>
+  </div>
+
+  <div class="foot">🔒 Fail dibaca &amp; jadual disusun dalam peranti anda sahaja – tiada data dihantar ke mana-mana.<br>
+    © 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+</main>
+
+<div class="gi" id="gi">
+  <div class="gi-atas">
+    <b>🗂️ Grid Induk</b>
+    <span class="sg" id="giJenis"><button data-j="guru" class="on">👩‍🏫 Guru</button><button data-j="kelas">🏫 Kelas</button></span>
+    <input type="search" id="giCari" placeholder="🔍 Cari…">
+    <span class="sg"><button onclick="giZum(-1)" title="Kecilkan">−</button><button onclick="giZum(1)" title="Besarkan">+</button></span>
+    <button id="giUndo" onclick="undoSunting();lukisInduk()" disabled>↶ Batal</button>
+    <span class="isu" id="giIsu"></span>
+    <button class="tutup" onclick="tutupInduk()">✕ Tutup</button>
+  </div>
+  <div class="gi-badan" id="giBadan"><div class="gi-grid" id="giGrid"></div></div>
+  <div class="gi-bawah" id="giBawah"></div>
+</div>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Menjana...</div></div></div>
+<div class="toast" id="toast"></div>
+
+<?!= include('Bersama') ?>
+<?!= include('JadualData') ?>
+<?!= include('JadualEnjin') ?>
+<script>
+/* ======================= EZDTHO · Jadual Guru ======================= */
+$('lnkUtama').href = pautan('');
+var HARI = JE.HARI, DATA = null, MODEL = null, NILAI = null, PAPAR = 'guru', SEMAK = null;
+var PILIH = -1, KONFLIK = {}, GEO = null, UNDO = [];
+var TING_LALAI = { 1: [4, 20], 2: [4, 20], 3: [4, 20], 4: [5, 20], 5: [6, 20], 6: [6, 20] };
+var HAD_LALAI = [14, 14, 12, 14, 9];
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+/* ---------------- 1. Templat ---------------- */
+var LAJUR = ['Kelas', 'Subjek', 'Nama Guru', 'Waktu Seminggu', 'Susunan Blok', 'Kumpulan', 'Bilik', 'Slot Tetap'];
+function muatTurunTemplat() {
+  // SATU tab sahaja; subjek ditulis nama penuh; panduan ringkas di baris atas
+  var aoa = [['PANDUAN: Jadual semasa sudah diisi. Ubah lajur "Nama Guru" bagi guru yang berpindah / bertukar sahaja. Baris dengan Kumpulan sama = diajar serentak. Lebih seorang guru: pisahkan dengan koma.'], [], LAJUR];
+  JG_TEMPLAT.forEach(function (r) { aoa.push([r[0], r[1], r[6] || (r[0] === 'SEMUA' ? 'SEMUA' : ''), r[2], r[3], r[4], '', r[5] || '']); });
+  var ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 8 }, { wch: 36 }, { wch: 46 }, { wch: 9 }, { wch: 11 }, { wch: 16 }, { wch: 8 }, { wch: 10 }];
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+  ws['!autofilter'] = { ref: 'A3:H' + aoa.length };
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Jadual Guru');
+  XLSX.writeFile(wb, 'Templat_Jadual_Guru_EZDTHO.xlsx');
+}
+/* nama penuh subjek → singkatan untuk sel jadual (nama penuh dicetak dalam jadual ringkasan) */
+var KOD_DARI_NAMA = {};
+Object.keys(JG_SUBJEK).forEach(function (k) { KOD_DARI_NAMA[JG_SUBJEK[k].toUpperCase()] = k; });
+KOD_DARI_NAMA['TUGAS KHAS (PJP)'] = 'PJP';
+function kodSubjek(teks, peta) {
+  return String(teks).split('/').map(function (bah) {
+    var n = bah.replace(/\s+/g, ' ').trim(), N = n.toUpperCase();
+    if (!n) return '';
+    if (KOD_DARI_NAMA[N]) { peta[KOD_DARI_NAMA[N]] = n; return KOD_DARI_NAMA[N]; }
+    if (JG_SUBJEK[N] || (/^[A-Z.]{1,6}$/.test(N) && n === N)) { if (!peta[N]) peta[N] = JG_SUBJEK[N] || n; return N; }   // kod lama masih diterima
+    var kata = N.replace(/[()&,]/g, ' ').split(/\s+/).filter(function (w) { return w && ['DAN', 'BAGI', 'DI', 'KE'].indexOf(w) < 0; });
+    var kod = kata.length > 1 ? kata.map(function (w) { return w[0]; }).join('') : N.slice(0, 3);
+    var k2 = kod, i = 2;
+    while (peta[k2] && peta[k2].toUpperCase() !== N) k2 = kod + i++;
+    peta[k2] = n; KOD_DARI_NAMA[N] = k2; return k2;
+  }).join('/');
+}
+
+/* ---------------- 2. Baca templat ---------------- */
+$('fail').addEventListener('change', function (e) {
+  var f = e.target.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function () {
+    try { bacaExcel(new Uint8Array(r.result)); }
+    catch (err) { $('infoData').innerHTML = '<div class="ralat">Fail tidak dapat dibaca: ' + esc2(err.message) + '</div>'; }
+  };
+  r.readAsArrayBuffer(f);
+  e.target.value = '';
+});
+function cariLajur(h, kata) { for (var i = 0; i < h.length; i++) { var t = String(h[i] || '').toLowerCase(); for (var j = 0; j < kata.length; j++) if (t.indexOf(kata[j]) >= 0) return i; } return -1; }
+function bacaExcel(buf) {
+  var wb = XLSX.read(buf, { type: 'array' });
+  var nm = wb.SheetNames.indexOf('Senarai') >= 0 ? 'Senarai' : wb.SheetNames[0];
+  var aoa = XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, defval: '', raw: false });
+  var hi = aoa.findIndex(function (r) { return cariLajur(r, ['kelas']) >= 0 && cariLajur(r, ['subjek']) >= 0; });
+  if (hi < 0) throw new Error('Lajur "Kelas" dan "Subjek" tidak dijumpai. Guna templat daripada langkah 1.');
+  var h = aoa[hi], L = { kelas: cariLajur(h, ['kelas']), subjek: cariLajur(h, ['subjek']), guru: cariLajur(h, ['guru', 'nama']), waktu: cariLajur(h, ['waktu']),
+    blok: cariLajur(h, ['blok', 'susunan']), kumpulan: cariLajur(h, ['kumpulan']), bilik: cariLajur(h, ['bilik']), slot: cariLajur(h, ['slot', 'tetap']) };
+  var subjekNama = Object.assign({}, JG_SUBJEK);
+  if (wb.Sheets.Subjek) XLSX.utils.sheet_to_json(wb.Sheets.Subjek, { header: 1, defval: '' }).slice(1).forEach(function (r) { if (r[0] && r[1]) subjekNama[String(r[0]).trim().toUpperCase()] = String(r[1]).trim(); });   // templat lama
+  var baris = [], tanpaGuru = 0, ralat = [];
+  aoa.slice(hi + 1).forEach(function (r, i) {
+    var g = function (k) { return L[k] >= 0 ? String(r[L[k]] == null ? '' : r[L[k]]).trim() : ''; };
+    var subjek = g('subjek') ? kodSubjek(g('subjek'), subjekNama) : '', kelas = g('kelas'), waktu = parseInt(g('waktu'), 10);
+    if (!subjek && !kelas) return;
+    if (!subjek) { ralat.push('Baris ' + (hi + i + 2) + ': subjek kosong'); return; }
+    if (!(waktu > 0)) { ralat.push('Baris ' + (hi + i + 2) + ' (' + (kelas || '-') + ' ' + subjek + '): waktu seminggu tidak sah'); return; }
+    var guru = g('guru').split(/[,;\n]+/).map(function (s) { return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    baris.push({ kelas: kelas, subjek: subjek, guru: guru, waktu: waktu, blok: g('blok'), kumpulan: g('kumpulan'), bilik: g('bilik'), slot: g('slot') });
+  });
+  if (!baris.length) throw new Error('Tiada baris data dijumpai.');
+  var kumpAdaGuru = {}; baris.forEach(function (b) { if (b.kumpulan && b.guru.length) kumpAdaGuru[b.kumpulan.toUpperCase()] = 1; });
+  tanpaGuru = baris.filter(function (b) { return !b.guru.length && !(b.kumpulan && kumpAdaGuru[b.kumpulan.toUpperCase()]); }).length;
+  DATA = { baris: baris, subjekNama: subjekNama, tanpaGuru: tanpaGuru, ralat: ralat };
+  var M = JE.bina(JSON.parse(JSON.stringify(baris)), bacaTetapan());
+  var html = '<div class="ringkas"><span class="lc ok">✓ ' + baris.length + ' baris</span><span class="lc">' + M.kelas.length + ' kelas</span><span class="lc">' + M.guru.length + ' guru</span><span class="lc">' + M.kad.length + ' blok</span></div>';
+  var am = ralat.slice();
+  if (tanpaGuru) am.push(tanpaGuru + ' baris belum ada nama guru (kelas tetap dijadualkan, tanpa guru).');
+  M.amaran.forEach(function (a) { am.push(a); });
+  // beban guru
+  var beban = M.guru.map(function () { return 0; });
+  M.kad.forEach(function (c) { if (c.k.length < M.kelas.length) c.g.forEach(function (g) { beban[g] += c.len; }); });
+  var maks = Math.max.apply(null, beban.concat([0]));
+  html += '<div class="sub">Beban guru: purata ' + (beban.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, beban.length)).toFixed(1) + ', maksimum ' + maks + ' waktu seminggu.</div>';
+  if (am.length) html += '<div class="amaran"><b>Semak:</b><ul>' + am.slice(0, 40).map(function (a) { return '<li>' + esc2(a) + '</li>'; }).join('') + '</ul></div>';
+  $('infoData').innerHTML = html;
+  $('k2').classList.add('siap');
+  binaTetapanTing(M.kelas);
+  ['k3', 'k4'].forEach(function (k) { $(k).classList.remove('mati'); });
+  $('k5').classList.add('mati'); NILAI = null; $('laporan').innerHTML = ''; $('status').textContent = ''; $('bar').style.width = '0';
+  toast('Templat dibaca ✓ Semak tetapan masa, kemudian tekan Jana Jadual.');
+}
+
+/* ---------------- 3. Tetapan ---------------- */
+var TET = bacaLS('jg_tetapan') || {};
+function binaTetapanTing(kelas) {
+  var tings = []; (kelas || []).forEach(function (k) { var t = parseInt(k, 10); if (t && tings.indexOf(t) < 0) tings.push(t); });
+  if (!tings.length) tings = [3, 4, 5];
+  tings.sort();
+  var lama = (TET.ting || {});
+  $('jadTing').innerHTML = tings.map(function (t) {
+    var v = lama[t] || { selepas: (TING_LALAI[t] || [4])[0], tempoh: (TING_LALAI[t] || [4, 20])[1] };
+    return '<tr><td>Ting ' + t + '</td><td><input type="number" min="0" max="18" data-t="' + t + '" data-k="selepas" value="' + v.selepas + '"></td>' +
+      '<td><input type="number" min="0" max="90" data-t="' + t + '" data-k="tempoh" value="' + v.tempoh + '"></td></tr>';
+  }).join('');
+  kemasMasa();
+}
+(function () {
+  $('hadHari').innerHTML = HARI.map(function (h, i) { return '<div><label>' + h + '</label><input type="number" min="1" max="18" id="had' + i + '" value="' + ((TET.hadHari || HAD_LALAI)[i]) + '"></div>'; }).join('');
+  ['mula', 'tempoh', 'bil', 'hadGuru', 'tajuk', 'alamat', 'tarikh'].forEach(function (k) { if (TET[k] != null && TET[k] !== '') $('t_' + k).value = TET[k]; });
+  if (!$('t_tarikh').value) $('t_tarikh').value = isoHariIni();
+  binaTetapanTing(null);
+  document.querySelector('#k3').addEventListener('input', function () { kemasMasa(); });
+})();
+function bacaTetapan() {
+  var ting = {};
+  document.querySelectorAll('#jadTing input').forEach(function (i) { var t = i.getAttribute('data-t'); ting[t] = ting[t] || {}; ting[t][i.getAttribute('data-k')] = +i.value || 0; });
+  return { mula: $('t_mula').value || '07:30', tempoh: +$('t_tempoh').value || 30, bil: Math.min(18, +$('t_bil').value || 14), ting: ting,
+    hadHari: HARI.map(function (_, i) { return +$('had' + i).value || 0; }), hadGuruSehari: +$('t_hadGuru').value || 0,
+    tajuk: $('t_tajuk').value.trim(), alamat: $('t_alamat').value.trim(), tarikh: $('t_tarikh').value };
+}
+function kemasMasa() {
+  var t = bacaTetapan();
+  simpanLS('jg_tetapan', { mula: t.mula, tempoh: t.tempoh, bil: t.bil, ting: t.ting, hadHari: t.hadHari, hadGuru: t.hadGuruSehari, tajuk: t.tajuk, alamat: t.alamat });
+  TET = bacaLS('jg_tetapan') || TET;
+  var s = Object.keys(t.ting).map(function (k) {
+    var r = t.ting[k]; if (!r.selepas || !r.tempoh) return 'Ting ' + k + ': tiada rehat';
+    var m = JE.masaWaktu(t, +k, r.selepas)[1];
+    return 'Ting ' + k + ': rehat ' + JE.jam(m) + '–' + JE.jam(m + r.tempoh);
+  });
+  var akhir = JE.masaWaktu(t, +Object.keys(t.ting)[0] || 3, t.bil)[1];
+  $('masaRehat').innerHTML = '⏰ ' + s.join(' · ') + '<br>Waktu ' + t.bil + ' tamat ' + JE.jam(akhir);
+}
+
+/* ---------------- 4. Jana (beberapa Web Worker selari; jika tiada, dalam halaman) ---------------- */
+var JALAN = null;
+var KOD_WORKER = 'onmessage=function(e){var m=e.data;if(m.cmd==="henti"){self.henti=true;return;}' +
+  'var M=JE.bina(m.baris,m.tet),R=JE.Pelari(M,{benih:m.benih,masa:m.masa,mulaNilai:m.mulaNilai});' +
+  'function k(){var r=self.henti?R.selesai():R.langkah(250);postMessage(r);if(!r.selesai)setTimeout(k,0);}k();};';
+function mulaJana(teruskan) {
+  if (!DATA) return;
+  var tet = bacaTetapan();
+  MODEL = JE.bina(JSON.parse(JSON.stringify(DATA.baris)), tet);
+  MODEL.subjekNama = DATA.subjekNama;
+  var mulaNilai = teruskan && NILAI && NILAI.length === MODEL.kad.length ? NILAI.slice() : null;
+  var masa = 240000, bil = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+  var pekerja = [], hasil = [], t0 = Date.now();
+  JALAN = { henti: false, pekerja: pekerja };
+  $('btnJana').disabled = true; $('btnTeruskan').style.display = 'none'; $('btnHenti').style.display = ''; $('laporan').innerHTML = ''; $('k5').classList.add('mati');
+  function kemas() {
+    var terbaik = null;
+    hasil.forEach(function (r) { if (r && (!terbaik || r.isu < terbaik.isu)) terbaik = r; });
+    var r0 = terbaik || {};
+    $('status').textContent = (r0.teks || 'Memulakan…') + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s' + (pekerja.length > 1 ? ' · ' + pekerja.length + ' enjin selari' : '');
+    var pc = 0; hasil.forEach(function (r) { if (r) pc = Math.max(pc, r.peratus || 0); });
+    $('bar').style.width = Math.min(100, pc) + '%';
+  }
+  function tamatSemua() {
+    if (!JALAN) return;
+    var siap = hasil.filter(function (r) { return r && r.selesai && r.nilai; });
+    if (siap.length < pekerja.length && !siap.some(function (r) { return r.isu === 0; })) return;
+    pekerja.forEach(function (w) { if (w.terminate) w.terminate(); });
+    siap.sort(function (a, b) { return a.isu - b.isu; });
+    NILAI = siap.length ? siap[0].nilai : NILAI;
+    JALAN = null;
+    $('btnJana').disabled = false; $('btnJana').textContent = '↻ Jana semula'; $('btnHenti').style.display = 'none'; $('bar').style.width = '100%';
+    if (NILAI) laporan(); else $('status').textContent = 'Tiada hasil.';
+  }
+  var sumber = document.getElementById('jeSumber').textContent + '\n' + KOD_WORKER, url = null;
+  try { url = URL.createObjectURL(new Blob([sumber], { type: 'text/javascript' })); } catch (e) { url = null; }
+  for (var i = 0; i < bil && url; i++) {
+    (function (i) {
+      try {
+        var w = new Worker(url);
+        w.onmessage = function (e) {
+          hasil[i] = e.data; kemas();
+          if (e.data.selesai) {
+            if (e.data.isu === 0) { hasil.forEach(function (_, j) { if (j !== i && !(hasil[j] && hasil[j].selesai)) hasil[j] = null; }); pekerja.forEach(function (x, j) { if (j !== i) x.terminate(); }); pekerja.splice(0, pekerja.length, w); hasil = [e.data]; }
+            tamatSemua();
+          }
+        };
+        w.onerror = function () { w.gagal = true; };
+        w.postMessage({ baris: JSON.parse(JSON.stringify(DATA.baris)), tet: tet, benih: Math.floor(Math.random() * 1e6) + 1 + i * 7919, masa: masa, mulaNilai: i === 0 ? mulaNilai : null });
+        pekerja.push(w); hasil.push(null);
+      } catch (e) { /* pelayar menghalang worker */ }
+    })(i);
+  }
+  if (!pekerja.length) {         // sandaran: jalankan dalam halaman
+    var R = JE.Pelari(MODEL, { benih: Math.floor(Math.random() * 1e6) + 1, masa: masa, mulaNilai: mulaNilai }), palsu = { terminate: function () {} };
+    pekerja.push(palsu); hasil.push(null);
+    (function kitar() {
+      var r = JALAN && JALAN.henti ? R.selesai() : R.langkah(150);
+      hasil[0] = r; kemas();
+      if (r.selesai) return tamatSemua();
+      setTimeout(kitar, 0);
+    })();
+  }
+  JALAN.hentikan = function () { pekerja.forEach(function (w) { if (w.postMessage) w.postMessage({ cmd: 'henti' }); }); JALAN.henti = true; };
+}
+function hentiJana() { if (JALAN && JALAN.hentikan) JALAN.hentikan(); }
+function laporan() {
+  var isu = JE.semak(MODEL, NILAI), nota0 = isu.nota; isu = isu.filter(function (x, i, a) { return a.indexOf(x) === i; }); isu.nota = nota0; SEMAK = isu;
+  var tak = 0;
+  var html = '';
+  if (!isu.length && !tak) html += '<div class="ringkas"><span class="lc ok">✓ Tiada pertindihan guru</span><span class="lc ok">✓ Tiada pertindihan kelas</span><span class="lc ok">✓ Tiada waktu kosong di tengah hari</span></div>';
+  else html += '<div class="ralat"><b>' + (isu.length + tak) + ' isu belum dapat diselesaikan.</b> Cuba "Jana semula", tambah had waktu harian, atau semak data (guru terlalu banyak waktu / kumpulan).<ul>' +
+    isu.slice(0, 30).map(function (s) { return '<li>' + esc2(s) + '</li>'; }).join('') + '</ul></div>';
+  if (isu.nota && isu.nota.length) html += '<div class="nota"><b>Nota:</b> ' + isu.nota.length + ' hari kelas bermula selepas waktu 1 (seperti amalan jadual semasa).<ul>' + isu.nota.slice(0, 20).map(function (s) { return '<li>' + esc2(s) + '</li>'; }).join('') + '</ul></div>';
+  if ((isu.length || tak) && AI_ADA) html += '<div class="butang"><button class="btn garis" style="border-color:#ddd6fe;color:#5b21b6" onclick="terangkanIsu()">✨ Terangkan isu &amp; cadangan (AI)</button></div><div id="terangAI"></div>';
+  $('laporan').innerHTML = html;
+  $('status').textContent = isu.length || tak ? 'Selesai dengan isu.' : 'Jadual siap ✓';
+  $('k4').classList.toggle('siap', !isu.length && !tak);
+  $('btnTeruskan').style.display = isu.length || tak ? '' : 'none';
+  $('k5').classList.remove('mati');
+  KONFLIK = JE.konflikKad(MODEL, NILAI); PILIH = -1; UNDO = []; $('btnUndo').disabled = true;
+  simpanTempatan();
+  isiPilihan(); lukisPratonton(); isiSunting(); kemasSemak();
+}
+
+/* ---------------- AI (Claude melalui pelayan Apps Script) ---------------- */
+var AI_ADA = false;
+function ai(tugas, data) {
+  return new Promise(function (ok, gagal) {
+    if (!(window.google && google.script && google.script.run)) return gagal(new Error('AI hanya dalam aplikasi EZDTHO.'));
+    google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { gagal(new Error(e && e.message || e)); }).lawatanAI(tugas, data);
+  });
+}
+if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (r) {
+  AI_ADA = !!(r && r.ada); document.querySelectorAll('.aiSahaja').forEach(function (e) { e.style.display = AI_ADA ? '' : 'none'; });
+}).lawatanAIStatus();
+function izinNamaGuru() { return true; }
+function b64Fail(f) { return f.arrayBuffer().then(function (b) { var u = new Uint8Array(b), bin = ''; for (var i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); }); }
+/* (1) senarai subjek-guru → templat */
+$('failSenaraiAI').addEventListener('change', function (e) {
+  var f = e.target.files[0]; if (!f) return; e.target.value = '';
+  if (!izinNamaGuru()) return;
+  var dok;
+  if (/\.(xlsx|xls|csv)$/i.test(f.name)) dok = f.arrayBuffer().then(function (b) { var wb = XLSX.read(new Uint8Array(b), { type: 'array' }); return { teks: wb.SheetNames.map(function (n) { return XLSX.utils.sheet_to_csv(wb.Sheets[n]); }).join('\n') }; });
+  else if (/\.docx$/i.test(f.name)) dok = f.arrayBuffer().then(function (b) { return JSZipAda() ? JSZip.loadAsync(b).then(function (z) { return z.file('word/document.xml').async('string'); }).then(function (x) {
+      return { teks: x.replace(/<\/w:tc>/g, ' | ').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') }; }) : Promise.reject(new Error('Word tidak disokong di sini – guna PDF.')); });
+  else dok = b64Fail(f).then(function (b) { return { b64: b, jenis: f.type || 'application/pdf' }; });
+  var kenal = {}; JG_TEMPLAT.forEach(function (r) { String(r[6] || '').split(/,\s*/).forEach(function (n) { if (n && n !== 'SEMUA') kenal[n] = 1; }); });
+  var baris = JG_TEMPLAT.map(function (r, i) { return { i: i, kelas: r[0], subjek: r[1] }; }).filter(function (b) { return /^\d[A-Z]$/.test(b.kelas); });
+  var ting = baris.map(function (b) { return b.kelas[0]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), hasil = {};
+  dok.then(function (d) {
+    return ting.reduce(function (pr, t, n) {
+      return pr.then(function () {
+        overlay(true, '✨ AI membaca senarai… Tingkatan ' + t + ' (' + (n + 1) + '/' + ting.length + ')');
+        return ai('senaraiGuru', Object.assign({}, d, { baris: baris.filter(function (b) { return b.kelas[0] === t; }), namaDikenali: Object.keys(kenal) }))
+          .then(function (r) { (r.baris || []).forEach(function (x) { hasil[x.i] = (x.guru || []).filter(Boolean); }); });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    overlay(false);
+    var aoa = [['PANDUAN: Nama guru diisi oleh AI daripada senarai anda – SEMAK lajur "Catatan AI" sebelum muat naik. Baris dengan Kumpulan sama = diajar serentak.'], [], LAJUR.concat(['Catatan AI'])], ubah = 0, tiada = 0;
+    JG_TEMPLAT.forEach(function (r, i) {
+      var lama = r[6] || (r[0] === 'SEMUA' ? 'SEMUA' : ''), baru = hasil[i], nota = '';
+      if (baru && baru.length) { var b = baru.join(', '); if (b.toUpperCase() !== String(lama).toUpperCase()) { nota = lama ? 'Diubah (asal: ' + lama + ')' : 'Diisi AI'; ubah++; } lama = b; }
+      else if (/^\d[A-Z]$/.test(r[0]) && !r[4]) { nota = 'Tiada dalam senarai – nama asal dikekalkan'; tiada++; }
+      aoa.push([r[0], r[1], lama, r[2], r[3], r[4], '', r[5] || '', nota]);
+    });
+    var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 8 }, { wch: 36 }, { wch: 46 }, { wch: 9 }, { wch: 11 }, { wch: 16 }, { wch: 8 }, { wch: 10 }, { wch: 40 }];
+    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }]; ws['!autofilter'] = { ref: 'A3:I' + aoa.length };
+    var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Jadual Guru');
+    XLSX.writeFile(wb, 'Templat_Jadual_Guru_AI.xlsx');
+    $('infoAI').innerHTML = '<div class="nota">✨ AI selesai: <b>' + ubah + '</b> baris diisi/diubah, <b>' + tiada + '</b> baris tiada dalam senarai (nama asal dikekalkan). Fail <b>Templat_Jadual_Guru_AI.xlsx</b> dimuat turun – semak lajur "Catatan AI", kemudian muat naik di langkah 2.</div>';
+  }).catch(function (err) { overlay(false); toast('AI gagal: ' + err.message, 7000); });
+});
+function JSZipAda() { return typeof JSZip !== 'undefined'; }
+/* (3) terangkan isu – nama guru disembunyikan */
+function terangkanIsu() {
+  var M = MODEL, isu = (SEMAK || []).slice(0, 25).map(function (t) { M.guru.forEach(function (g, i) { t = t.split(g).join('Guru #' + (i + 1)); }); return t; });
+  var kelasIsu = {}; isu.forEach(function (t) { var m = t.match(/Kelas (\w+)/); if (m) kelasIsu[m[1]] = 1; });
+  var data = { isu: isu, tetapan: { waktuSehari: M.tet.bil, hadHari: { Isnin: M.tet.hadHari[0], Selasa: M.tet.hadHari[1], Rabu: M.tet.hadHari[2], Khamis: M.tet.hadHari[3], Jumaat: M.tet.hadHari[4] }, rehat: M.tet.ting, hadGuruSehari: M.tet.hadGuruSehari },
+    kelas: Object.keys(kelasIsu).map(function (k) { var ci = M.kelas.indexOf(k); return { kelas: k, waktuSeminggu: M.jumKelas[ci], kapasitiSeminggu: M.tet.hadHari.reduce(function (a, b) { return a + Math.min(b, M.tet.bil); }, 0), blok: M.kad.filter(function (c) { return c.k.indexOf(ci) >= 0; }).map(function (c) { return c.len + (c.k.length > 1 ? '(serentak ' + c.k.length + ' kelas)' : ''); }).join(' ') }; }) };
+  overlay(true, '✨ AI sedang menganalisis isu…');
+  ai('isuJadual', data).then(function (r) {
+    overlay(false);
+    $('terangAI').innerHTML = '<div class="nota"><b>✨ Analisis AI:</b> ' + esc2(r.ringkasan) + '<ul>' + (r.cadangan || []).map(function (c) { return '<li>' + esc2(c) + '</li>'; }).join('') + '</ul></div>';
+  }).catch(function (err) { overlay(false); toast('AI gagal: ' + err.message, 6000); });
+}
+
+/* ---------------- Terbitkan → "Jadual Saya" setiap guru ---------------- */
+if (window.google && google.script && google.script.run) document.querySelectorAll('.pelayanSahaja').forEach(function (e) { e.style.display = ''; });
+function dataTerbit() {
+  var M = MODEL, tet = M.tet;
+  return { tajuk: tet.tajuk || '', berkuatKuasa: tet.tarikh || '', guru: M.guru.map(function (g, gi) {
+    return { nama: g, blok: selEntiti('guru', gi).sel.map(function (s) {
+      var ting = s.kelas && s.kelas.length && !s.semua ? parseInt(s.kelas[0], 10) : parseInt(M.kelas[0], 10);
+      return [s.d, s.p, s.len, s.subjek, namaPenuh(s.subjek), s.semua ? 'Semua kelas' : (s.kelas || []).join('/'), JE.masaWaktu(tet, ting, s.p)[0], JE.masaWaktu(tet, ting, s.p + s.len - 1)[1], s.kecil || ''];
+    }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }) };
+  }) };
+}
+function terbitkan() {
+  if (!NILAI) return;
+  if (SEMAK && SEMAK.length && !confirm('Jadual masih ada ' + SEMAK.length + ' isu. Terbitkan juga?')) return;
+  overlay(true, 'Menerbitkan jadual…');
+  google.script.run.withSuccessHandler(function (r) { overlay(false); toast('✓ ' + r.pesan, 6000); tawarSokong(); })
+    .withFailureHandler(function (e) { overlay(false); toast('Gagal: ' + (e && e.message || e), 6000); }).jadualTerbit(JSON.stringify(dataTerbit()));
+}
+
+/* ---------------- 5. Data paparan ---------------- */
+function namaPenuh(kod) {
+  var n = MODEL.subjekNama || {};
+  return String(kod).split('/').map(function (k) { k = k.trim().toUpperCase(); return n[k] || JG_SUBJEK[k] || k; }).join('/');
+}
+function namaKelasPenuh(k) { var m = String(k).match(/^(\d)([A-Z])$/); return m && JG_KELAS[m[2]] ? m[1] + ' ' + JG_KELAS[m[2]] : k; }
+function pendekNama(n) {
+  var s = String(n).replace(/^(Puan|Encik|Cik|Ustaz|Ustazah|Tuan|Dr\.?|YM|Datin|Dato'?|Hajah|Haji|Hj\.?|Pn\.?|En\.?)\s+/gi, '');
+  s = s.replace(/^(Puan|Encik|Cik|Ustaz|Ustazah|YM)\s+/i, '');
+  return s.split(/\s+(Binti|Bin|A\/P|A\/L|Anak|Bt\.?|B\.)\s+/i)[0];
+}
+function isiPilihan() {
+  var s = $('pilihNama'), lama = s.value;
+  var senarai = PAPAR === 'guru' ? MODEL.guru.map(function (g, i) { return [i, g]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); })
+    : MODEL.kelas.map(function (k, i) { return [i, k + ' · ' + namaKelasPenuh(k)]; });
+  s.innerHTML = senarai.map(function (x) { return '<option value="' + x[0] + '">' + esc2(x[1]) + '</option>'; }).join('');
+  if (lama && s.querySelector('option[value="' + lama + '"]')) s.value = lama;
+  $('lblPilih').textContent = PAPAR === 'guru' ? 'Guru' : 'Kelas';
+}
+$('pilihNama').addEventListener('change', function () { PILIH = -1; lukisPratonton(); isiSunting(); });
+document.querySelectorAll('#mod button').forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll('#mod button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    PAPAR = b.getAttribute('data-m'); PILIH = -1; isiPilihan(); lukisPratonton(); isiSunting();
+  };
+});
+/** sel jadual untuk guru gi / kelas ci : [{d, p, len, besar:[], kecil:[], kelasBanyak:bool}] + jadual subjek bawah */
+function selEntiti(jenis, idx) {
+  var M = MODEL, sel = [], ringkas = {};
+  M.kad.forEach(function (c) {
+    var v = NILAI[c.id]; if (v < 0) return;
+    var d = Math.floor(v / 100), p = v % 100;
+    if (jenis === 'guru') {
+      if (c.g.indexOf(idx) < 0) return;
+      var semua = c.k.length === M.kelas.length && M.kelas.length > 3;
+      // subjek & bilik ikut baris guru ini
+      var brs = c.baris.map(function (i) { return M.baris[i]; }), milik = brs.filter(function (b) { return b.gIdx.indexOf(idx) >= 0; });
+      if (!milik.length) milik = brs;
+      var subj = []; milik.forEach(function (b) { if (subj.indexOf(b.subjek) < 0) subj.push(b.subjek); });
+      var kelas = c.k.map(function (ci) { return M.kelas[ci]; }).sort();
+      var bilik = []; milik.forEach(function (b) { String(b.bilik || '').split(/[,;]/).forEach(function (x) { x = x.trim(); if (x && bilik.indexOf(x) < 0) bilik.push(x); }); });
+      sel.push({ id: c.id, d: d, p: p, len: c.len, subjek: subj.join('/'), kelas: kelas, kecil: bilik.join(' '), semua: semua });
+      var key = subj.join('/') + '|' + (semua ? '' : kelas.join('/'));
+      ringkas[key] = ringkas[key] || { nama: namaPenuh(subj.join('/')) + (semua || !kelas.length ? '' : ' (' + kelas.join('/') + ')'), n: 0 };
+      ringkas[key].n += c.len;
+    } else {
+      if (c.k.indexOf(idx) < 0) return;
+      var b2 = c.baris.map(function (i) { return M.baris[i]; }).filter(function (b) { return b.kIdx.indexOf(idx) >= 0; });
+      var subj2 = []; b2.forEach(function (b) { if (subj2.indexOf(b.subjek) < 0) subj2.push(b.subjek); });
+      var gnama = []; (c.k.length === M.kelas.length ? [] : c.g).forEach(function (g) { gnama.push(pendekNama(M.guru[g])); });
+      var bil2 = []; b2.forEach(function (b) { String(b.bilik || '').split(/[,;]/).forEach(function (x) { x = x.trim(); if (x && bil2.indexOf(x) < 0) bil2.push(x); }); });
+      sel.push({ id: c.id, d: d, p: p, len: c.len, subjek: subj2.join('/'), guru: gnama, kecil: bil2.join(' ') });
+      var k2 = subj2.join('/');
+      ringkas[k2] = ringkas[k2] || { nama: namaPenuh(k2), guru: [], n: 0 };
+      gnama.forEach(function (g) { if (ringkas[k2].guru.indexOf(g) < 0) ringkas[k2].guru.push(g); });
+      ringkas[k2].n += c.len;
+    }
+  });
+  var r = Object.keys(ringkas).map(function (k) { return ringkas[k]; }).sort(function (a, b) { return a.nama.localeCompare(b.nama); });
+  return { sel: sel, ringkas: r };
+}
+
+/* ---------------- Lukisan halaman (sama untuk pratonton & PDF) ---------------- */
+var PW = 792, PH = 612;    // Letter melintang (pt)
+function lukisHalaman(pen, jenis, idx) {
+  var M = MODEL, tet = M.tet, e = selEntiti(jenis, idx);
+  var tings = []; M.kelas.forEach(function (k) { var t = parseInt(k, 10); if (t && tings.indexOf(t) < 0) tings.push(t); });
+  if (!tings.length) tings = [3];
+  var cols = JE.lajur(tet, tings);
+  var X0 = 16.3, XL = 97.3, X1 = 775.4, Y0 = 72.7, YH = 110.3, Y1 = 456.1, rowH = (Y1 - YH) / 5, colW = (X1 - XL) / cols.length;
+  var xP = {}; cols.forEach(function (c, i) { if (c.jenis === 'w') xP[c.p] = XL + i * colW; });
+  if (pen.pratonton) GEO = { xP: xP, colW: colW, YH: YH, Y1: Y1, rowH: rowH, sel: e.sel };
+  var tajukNama = jenis === 'guru' ? M.guru[idx] : 'Kelas ' + namaKelasPenuh(M.kelas[idx]);
+  // kepala
+  pen.imej(LOGO_SURAT, 27, 2, 50.5, 63);
+  var tajuk = tet.tajuk || 'JADUAL WAKTU';
+  if (jenis === 'kelas') tajuk = /GURU/i.test(tajuk) ? tajuk.replace(/GURU/i, 'KELAS') : tajuk;
+  pen.teks(tajuk, 389, 15, { saiz: 16.6, fon: 'times', gaya: 'bold', jajar: 'center' });
+  pen.teks(tajukNama, 389, 41, { saiz: 17, fon: 'helvetica', gaya: 'italic', jajar: 'center', warna: '#1f2a44' });
+  pen.teks(tet.alamat || '', 15, 64.5, { saiz: 7.1 });
+  // header lajur
+  pen.garis(X0, Y0, X1, Y0, 1.3); pen.garis(X0, YH, X1, YH, 1.3); pen.garis(X0, Y1, X1, Y1, 1.3);
+  pen.garis(X0, Y0, X0, Y1, 1.3); pen.garis(X1, Y0, X1, Y1, 1.3); pen.garis(XL, Y0, XL, Y1, 0.6);
+  cols.forEach(function (c, i) {
+    var x = XL + i * colW;
+    if (i) pen.garis(x, Y0, x, Y1, 0.48);
+    if (c.jenis === 'w') {
+      pen.teks(String(c.p), x + colW / 2, 75.5, { saiz: 13.5, jajar: 'center' });
+      var masa = {}; tings.forEach(function (t) { var m = JE.masaWaktu(tet, t, c.p); var s = JE.jam(m[0]) + ' - ' + JE.jam(m[1]); masa[s] = (masa[s] || 0) + 1; });
+      var ks = Object.keys(masa).sort(function (a, b) { return masa[b] - masa[a]; });
+      pen.teks(ks[0], x + colW / 2, 101.5, { saiz: 6.3, gaya: 'bold', jajar: 'center' });
+      if (ks.length > 1) pen.teks(ks.slice(1).join(' / '), x + colW / 2, 91.5, { saiz: 6.3, gaya: 'bold', jajar: 'center', warna: '#1e3a8a' });
+    } else {
+      pen.teks('REHAT' + c.no, x + colW / 2, 76, { saiz: 9.3, jajar: 'center' });
+      pen.teks(JE.jam(c.mula) + ' - ' + JE.jam(c.tamat), x + colW / 2, 101.5, { saiz: 6.3, gaya: 'bold', jajar: 'center' });
+      pen.teks('REHAT TING.' + c.ting, x + colW / 2 + 5, (YH + Y1) / 2, { saiz: 11, jajar: 'center', sudut: 90 });
+    }
+  });
+  // baris hari
+  HARI.forEach(function (h, d) {
+    var y = YH + d * rowH;
+    if (d) {   // garisan mendatar kecuali di lajur rehat
+      var xa = X0;
+      cols.forEach(function (c, i) { var x = XL + i * colW; if (c.jenis === 'r') { pen.garis(xa, y, x, y, 0.48); xa = x + colW; } });
+      pen.garis(xa, y, X1, y, 0.48);
+    }
+    pen.teks(h, (X0 + XL) / 2, y + rowH / 2 - 6, { saiz: 12, jajar: 'center' });
+  });
+  // sel
+  e.sel.forEach(function (s) {
+    var y = YH + s.d * rowH;
+    // pecah blok jika merentas lajur rehat
+    var seg = [], cur = null;
+    for (var q = s.p; q < s.p + s.len; q++) {
+      var x = xP[q]; if (x == null) continue;
+      if (cur && Math.abs(cur.x2 - x) < 0.5) cur.x2 = x + colW; else { cur = { x1: x, x2: x + colW }; seg.push(cur); }
+    }
+    seg.forEach(function (g) {
+      pen.isi(g.x1 + 0.6, y + 0.6, g.x2 - g.x1 - 1.2, rowH - 1.2, pen.pratonton ? (s.id === PILIH ? '#dbeafe' : KONFLIK[s.id] ? '#fecaca' : '#ffffff') : '#ffffff');
+      pen.garis(g.x1, y, g.x1, y + rowH, 0.9); pen.garis(g.x2, y, g.x2, y + rowH, 0.9);
+      pen.garis(g.x1, y, g.x2, y, 0.9); pen.garis(g.x1, y + rowH, g.x2, y + rowH, 0.9);
+      var w = g.x2 - g.x1, besar = w < 45 ? 12 : 13.5;
+      pen.teks(s.subjek, g.x1 + 2.5, y + 4, { saiz: muat(pen, s.subjek, besar, w - 4), maksW: w - 4 });
+      if (jenis === 'guru') {
+        if (s.semua || s.kelas.length > 4) {
+          var maksBaris = Math.max(1, Math.floor((rowH - 21) / 5.6)), setiap = Math.max(Math.ceil(s.kelas.length / maksBaris), w < 45 ? 3 : Math.floor(w / 14));
+          var bar = barisKecil(s.kelas, setiap);
+          bar.forEach(function (t, i) { pen.teks(t, g.x1 + 2, y + 18 + i * 5.6, { saiz: muat(pen, t, 5.4, w - 3) }); });
+        } else {
+          var kt = s.kelas.join('/');
+          if (w < 45 && s.kelas.length > 1) s.kelas.forEach(function (k, i) { pen.teks(k, g.x1 + 2.5, y + rowH - 16 - (s.kelas.length - 1 - i) * 12, { saiz: 12 }); });
+          else pen.teks(kt, g.x1 + 2.5, y + rowH - 17, { saiz: muat(pen, kt, besar, w - 4) });
+        }
+      } else {
+        var gl = s.guru.slice(0, 4);
+        gl.forEach(function (t, i) { pen.teks(t, g.x1 + 2.5, y + rowH - 10 - (gl.length - 1 - i) * 7.5, { saiz: muat(pen, t, 6.6, w - 4) }); });
+      }
+      if (s.kecil) pen.teks(s.kecil, g.x2 - 3, y + rowH / 2 - 4, { saiz: 7, jajar: 'right' });
+    });
+  });
+  // kaki
+  var tk = new Date();
+  pen.teks('Jadual dijana: ' + tk.getDate() + '/' + (tk.getMonth() + 1) + '/' + tk.getFullYear(), 15, 457.5, { saiz: 7.1 });
+  pen.teks('EZDTHO · SistemGuru.My', 775.5, 457.5, { saiz: 7.1, jajar: 'right' });
+  // jadual subjek
+  var TX0 = 16, TX1 = 373, TT = 293.9;
+  pen.isi(TX0, 471, TX1 - TX0, 14, '#999999'); pen.isi(TX0, 579, TX1 - TX0, 14.5, '#999999');
+  pen.garis(TX0, 470.5, TX1, 470.5, 0.4); pen.garis(TX0, 593.5, TX1, 593.5, 0.4); pen.garis(TX0, 470.5, TX0, 593.5, 0.4); pen.garis(TX1, 470.5, TX1, 593.5, 0.4);
+  pen.teks(jenis === 'guru' ? 'Subjek' : 'Subjek · Guru', TX0 + 1, 472.5, { saiz: 10, warna: '#ffffff' });
+  pen.teks('Jumlah', TT, 472.5, { saiz: 10, warna: '#ffffff' });
+  var rs = e.ringkas, n = rs.length, rh = n > 8 ? 92 / n : 11.65, fs = n > 8 ? Math.max(4.8, 7.9 * 8 / n) : 7.9, jum = 0;
+  rs.forEach(function (r, i) {
+    var t = r.nama + (jenis === 'kelas' && r.guru.length ? ' · ' + r.guru.join(', ') : '');
+    pen.teks(t, TX0 + 1, 487 + i * rh, { saiz: fs, maksW: TT - TX0 - 6 });
+    pen.teks(String(r.n), TT, 487 + i * rh, { saiz: fs });
+    jum += r.n;
+  });
+  pen.teks(String(jum), TT, 581, { saiz: 10, warna: '#ffffff' });
+  // pengesahan
+  pen.teks('Tarikh berkuat kuasa:', 399, 489, { saiz: 11, gaya: 'bold', warna: '#14213d' });
+  pen.teks(tarikhBesar(tet.tarikh), 377, 506, { saiz: 16.5, gaya: 'bolditalic', warna: '#14213d' });
+  pen.teks('Di sahkan oleh :', 620, 491, { saiz: 11, gaya: 'bold', warna: '#14213d' });
+  pen.garis(600, 570, 770, 570, 0.5);
+}
+function muat(pen, t, s, w) { var lw = pen.lebar(t, s); return lw > w ? Math.max(5.5, s * w / lw) : s; }
+function barisKecil(kelas, setiap) { var out = []; for (var i = 0; i < kelas.length; i += setiap) out.push(kelas.slice(i, i + setiap).join('/') + (i + setiap < kelas.length ? '/' : '')); return out; }
+function tarikhBesar(iso) { if (!iso) return ''; var d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : (d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear()).toUpperCase(); }
+
+/* pen: jsPDF */
+function PenPdf(doc) {
+  function fon(o) { doc.setFont(o.fon === 'times' ? 'times' : 'helvetica', ({ bold: 'bold', italic: 'italic', bolditalic: 'bolditalic' })[o.gaya] || 'normal'); doc.setFontSize(o.saiz || 10); }
+  return {
+    teks: function (t, x, y, o) { o = o || {}; fon(o); doc.setTextColor(o.warna || '#000000');
+      if (o.maksW && doc.getTextWidth(t) > o.maksW) { while (t.length > 3 && doc.getTextWidth(t + '…') > o.maksW) t = t.slice(0, -1); t += '…'; }
+      var opt = { baseline: 'top', align: o.jajar || 'left' };
+      if (o.sudut) { opt.angle = o.sudut; opt.baseline = 'middle'; delete opt.align; var w = doc.getTextWidth(t); doc.text(t, x, y + w / 2, opt); return; }
+      doc.text(t, x, y, opt); },
+    garis: function (x1, y1, x2, y2, lw) { doc.setLineWidth(lw || 0.5); doc.setDrawColor(0); doc.line(x1, y1, x2, y2); },
+    isi: function (x, y, w, h, warna) { doc.setFillColor(warna); doc.rect(x, y, w, h, 'F'); },
+    imej: function (src, x, y, w, h) { try { doc.addImage(src, x, y, w, h, 'logo', 'FAST'); } catch (e) {} },
+    lebar: function (t, s) { doc.setFont('helvetica', 'normal'); doc.setFontSize(s); return doc.getTextWidth(t); }
+  };
+}
+/* pen: kanvas (pratonton) */
+var LOGO_IMG = new Image(); LOGO_IMG.src = LOGO_SURAT; LOGO_IMG.onload = function () { if (NILAI) lukisPratonton(); };
+function PenKanvas(ctx, sk) {
+  function fon(o) { var f = o.fon === 'times' ? '"Times New Roman", Times, serif' : 'Arial, Helvetica, sans-serif';
+    ctx.font = (/italic/.test(o.gaya || '') ? 'italic ' : '') + (/bold/.test(o.gaya || '') ? 'bold ' : '') + ((o.saiz || 10) * sk) + 'px ' + f; }
+  return {
+    pratonton: true,
+    teks: function (t, x, y, o) { o = o || {}; fon(o); ctx.fillStyle = o.warna || '#000'; ctx.textBaseline = 'top'; ctx.textAlign = o.jajar || 'left';
+      if (o.maksW && ctx.measureText(t).width > o.maksW * sk) { while (t.length > 3 && ctx.measureText(t + '…').width > o.maksW * sk) t = t.slice(0, -1); t += '…'; }
+      if (o.sudut) { ctx.save(); ctx.translate(x * sk, y * sk); ctx.rotate(-o.sudut * Math.PI / 180); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); return; }
+      ctx.fillText(t, x * sk, y * sk); },
+    garis: function (x1, y1, x2, y2, lw) { ctx.strokeStyle = '#000'; ctx.lineWidth = (lw || 0.5) * sk; ctx.beginPath(); ctx.moveTo(x1 * sk, y1 * sk); ctx.lineTo(x2 * sk, y2 * sk); ctx.stroke(); },
+    isi: function (x, y, w, h, warna) { ctx.fillStyle = warna; ctx.fillRect(x * sk, y * sk, w * sk, h * sk); },
+    imej: function (src, x, y, w, h) { if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) ctx.drawImage(LOGO_IMG, x * sk, y * sk, w * sk, h * sk); },
+    lebar: function (t, s) { ctx.font = (s * sk) + 'px Arial, Helvetica, sans-serif'; return ctx.measureText(t).width / sk; }
+  };
+}
+function lukisPratonton() {
+  if (!NILAI) return;
+  var cv = $('kanvas'), sk = cv.width / PW, ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  lukisHalaman(PenKanvas(ctx, sk), PAPAR, +$('pilihNama').value || 0);
+}
+
+/* ---------------- Suntingan manual ---------------- */
+function labelBlok(c) {
+  var v = NILAI[c.id], d = Math.floor(v / 100), p = v % 100, M = MODEL;
+  var subj = []; c.baris.forEach(function (i) { var sj = M.baris[i].subjek; if (subj.indexOf(sj) < 0) subj.push(sj); });
+  var kel = c.k.length === M.kelas.length ? 'semua kelas' : c.k.map(function (ci) { return M.kelas[ci]; }).join('/');
+  return HARI[d] + ' W' + p + (c.len > 1 ? '–' + (p + c.len - 1) : '') + ' · ' + subj.join('/') + ' ' + kel + (KONFLIK[c.id] ? ' ⚠' : '');
+}
+function blokEntiti() {
+  var idx = +$('pilihNama').value || 0;
+  return MODEL.kad.filter(function (c) { return NILAI[c.id] >= 0 && (PAPAR === 'guru' ? c.g.indexOf(idx) >= 0 : c.k.indexOf(idx) >= 0); })
+    .sort(function (a, b) { return NILAI[a.id] - NILAI[b.id]; });
+}
+function isiSunting() {
+  if (!MODEL || !NILAI) return;
+  var bl = blokEntiti();
+  $('sBlok').innerHTML = '<option value="-1">— pilih blok —</option>' + bl.map(function (c) { return '<option value="' + c.id + '">' + esc2(labelBlok(c)) + '</option>'; }).join('');
+  $('sBlok').value = String(PILIH);
+  if ($('sBlok').value !== String(PILIH)) { PILIH = -1; $('sBlok').value = '-1'; }
+  if (!$('sHari').options.length) $('sHari').innerHTML = HARI.map(function (h, i) { return '<option value="' + i + '">' + h + '</option>'; }).join('');
+  var bil = MODEL.tet.bil; $('sWaktu').innerHTML = Array.from({ length: bil }, function (_, i) { return '<option value="' + (i + 1) + '">Waktu ' + (i + 1) + '</option>'; }).join('');
+  if (PILIH >= 0) { var v = NILAI[PILIH]; $('sHari').value = Math.floor(v / 100); $('sWaktu').value = v % 100; }
+}
+$('sBlok').addEventListener('change', function () { PILIH = +this.value; isiSunting(); lukisPratonton(); });
+$('kanvas').addEventListener('click', function (e) {
+  if (!GEO) return;
+  var r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * PW, y = (e.clientY - r.top) / r.height * PH;
+  if (y < GEO.YH || y > GEO.Y1) return;
+  var d = Math.floor((y - GEO.YH) / GEO.rowH), p = 0;
+  Object.keys(GEO.xP).forEach(function (k) { if (x >= GEO.xP[k] && x < GEO.xP[k] + GEO.colW) p = +k; });
+  if (!p) return;
+  var kena = GEO.sel.filter(function (s) { return s.d === d && p >= s.p && p < s.p + s.len; })[0];
+  if (kena && PILIH < 0) { PILIH = kena.id; isiSunting(); lukisPratonton(); toast('Blok dipilih. Tekan petak/blok destinasi, atau pilih hari & waktu, kemudian "Alih / Tukar".'); return; }
+  if (kena && kena.id === PILIH) { PILIH = -1; isiSunting(); lukisPratonton(); return; }
+  if (PILIH >= 0) { $('sHari').value = d; $('sWaktu').value = kena ? kena.p : p; toast('Destinasi: ' + HARI[d] + ' waktu ' + (kena ? kena.p : p) + '. Tekan "↔ Alih / Tukar".'); }
+});
+function alihBlok() {
+  if (PILIH < 0) { toast('Pilih blok dahulu.'); return; }
+  var c = MODEL.kad[PILIH], d = +$('sHari').value, p = +$('sWaktu').value, v2 = d * 100 + p, v1 = NILAI[c.id], bil = MODEL.tet.bil;
+  if (c.tetap) { toast('Blok ini ada Slot Tetap (cth Perhimpunan) – ubah dalam templat jika perlu.'); return; }
+  if (v2 === v1) return;
+  if (p + c.len - 1 > bil) { toast('Blok ' + c.len + ' waktu tidak muat bermula waktu ' + p + '.'); return; }
+  var lain = blokEntiti().filter(function (b) { return b.id !== c.id && NILAI[b.id] === v2; })[0], langkah = [{ id: c.id, v: v1 }];
+  if (lain) {
+    if ((v1 % 100) + lain.len - 1 > bil) { toast('Tidak boleh tukar: blok ' + lain.len + ' waktu tidak muat.'); return; }
+    langkah.push({ id: lain.id, v: NILAI[lain.id] }); NILAI[lain.id] = v1;
+  }
+  NILAI[c.id] = v2; UNDO.push(langkah); $('btnUndo').disabled = false;
+  selepasSunting(lain ? 'Ditukar dengan ' + labelBlok(lain) : 'Dialih ke ' + HARI[d] + ' waktu ' + p);
+}
+
+/* ======================= Grid Induk (gaya aSc Timetables) =======================
+   Baris = guru / kelas · lajur = Isnin–Jumaat × waktu · blok berwarna ikut subjek.
+   Seret blok (atau tekan blok → tekan petak) untuk alih / tukar. Hijau = boleh, kuning = tukar, merah = bertindih. */
+var GI = { jenis: 'guru', W: 26, RH: 34, pilih: -1, baris: -1, cari: '' };
+var GI_WARNA = ['#3b5bdb', '#2f9e44', '#9c36b5', '#1c7ed6', '#e03131', '#f76707', '#0ca678', '#7048e8', '#d6336c', '#1098ad', '#5c940d', '#c2255c', '#4263eb', '#e8590c', '#862e9c', '#087f5b', '#fab005', '#22b8cf', '#94d82d', '#ffd43b'];
+var GI_CERAH = { '#fab005': 1, '#22b8cf': 1, '#94d82d': 1, '#ffd43b': 1 };
+function giWarna(c) {
+  var sj = MODEL.baris[c.baris[0]].subjek.split('/')[0], h = 0;
+  for (var i = 0; i < sj.length; i++) h = (h * 31 + sj.charCodeAt(i)) >>> 0;
+  var w = GI_WARNA[h % GI_WARNA.length]; return { bg: w, fg: GI_CERAH[w] ? '#1e293b' : '#fff' };
+}
+function giSubjek(c) { var s = []; c.baris.forEach(function (i) { var sj = MODEL.baris[i].subjek; if (s.indexOf(sj) < 0) s.push(sj); }); return s.join('/'); }
+function giKelas(c) { return c.k.length === MODEL.kelas.length ? 'SEMUA' : c.k.length ? c.k.map(function (ci) { return MODEL.kelas[ci]; }).join(', ') : giSubjek(c); }
+function giHad(d) { var h = MODEL.tet.hadHari; return (h && h[d]) || MODEL.tet.bil; }
+function giEntiti(c) { return GI.jenis === 'guru' ? c.g : c.k; }
+function giNamaBaris(i) { return GI.jenis === 'guru' ? pendekNama(MODEL.guru[i]).toUpperCase() : MODEL.kelas[i]; }
+function giNamaPenuh(i) { return GI.jenis === 'guru' ? MODEL.guru[i] : MODEL.kelas[i] + ' · ' + namaKelasPenuh(MODEL.kelas[i]); }
+function bukaInduk() {
+  if (!MODEL || !NILAI) { toast('Jana atau buka jadual dahulu.'); return; }
+  $('gi').classList.add('on'); document.body.style.overflow = 'hidden'; GI.pilih = -1; lukisInduk();
+}
+function tutupInduk() { $('gi').classList.remove('on'); document.body.style.overflow = ''; GI.pilih = -1; lukisPratonton(); isiSunting(); }
+function giZum(n) { GI.W = Math.max(16, Math.min(46, GI.W + n * 5)); GI.RH = Math.max(26, Math.min(46, GI.RH + n * 3)); lukisInduk(); }
+$('giJenis').addEventListener('click', function (e) { var b = e.target.closest('[data-j]'); if (!b) return; GI.jenis = b.getAttribute('data-j'); GI.pilih = -1; GI.baris = -1;
+  document.querySelectorAll('#giJenis button').forEach(function (x) { x.classList.toggle('on', x === b); }); lukisInduk(); });
+$('giCari').addEventListener('input', function () { GI.cari = this.value.trim().toUpperCase(); lukisInduk(); });
+/* kebolehan meletak kad c pada nilai v: 'ok' | 'tukar' (blok lain entiti ini bermula di situ) | 'bt' (bertindih) | 'x' (tidak muat) */
+function giPetaGuna() {
+  var G = {}, K = {};
+  MODEL.kad.forEach(function (c) { var v = NILAI[c.id]; if (v < 0) return;
+    for (var q = 0; q < c.len; q++) { var s = v + q;
+      c.g.forEach(function (g) { (G[g + ':' + s] = G[g + ':' + s] || []).push(c.id); });
+      c.k.forEach(function (k) { (K[k + ':' + s] = K[k + ':' + s] || []).push(c.id); }); } });
+  return { G: G, K: K };
+}
+function giBoleh(c, v, peta, baris) {
+  var d = Math.floor(v / 100), p = v % 100; if (p < 1 || p + c.len - 1 > giHad(d)) return 'x';
+  var lain = MODEL.kad.filter(function (b) { return b.id !== c.id && NILAI[b.id] === v && giEntiti(b).indexOf(baris) >= 0; })[0];
+  var abai = {}; abai[c.id] = 1; if (lain) abai[lain.id] = 1;
+  for (var q = 0; q < c.len; q++) { var s = v + q;
+    var guna = [].concat.apply([], c.g.map(function (g) { return peta.G[g + ':' + s] || []; }).concat(c.k.map(function (k) { return peta.K[k + ':' + s] || []; })));
+    if (guna.some(function (id) { return !abai[id]; })) return 'bt'; }
+  return lain ? 'tukar' : 'ok';
+}
+function lukisInduk() {
+  if (!$('gi').classList.contains('on')) return;
+  var W = GI.W, RH = GI.RH, bil = MODEL.tet.bil, LW = GI.jenis === 'guru' ? 118 : 74, M = MODEL;
+  var bilRow = GI.jenis === 'guru' ? M.guru.length : M.kelas.length, urut = [];
+  for (var i = 0; i < bilRow; i++) urut.push(i);
+  if (GI.jenis === 'guru') urut.sort(function (a, b) { return giNamaBaris(a).localeCompare(giNamaBaris(b)); });
+  if (GI.cari) urut = urut.filter(function (i) { return (giNamaBaris(i) + ' ' + giNamaPenuh(i)).toUpperCase().indexOf(GI.cari) >= 0; });
+  var dayW = bil * W, h = '<div class="gi-kep"><div class="sudut" style="width:' + LW + 'px"></div>';
+  HARI.forEach(function (nm) { h += '<div class="gi-hari" style="width:' + dayW + 'px"><div class="nm">' + nm + '</div><div class="wk">';
+    for (var p = 1; p <= bil; p++) h += '<span style="width:' + W + 'px">' + p + '</span>'; h += '</div></div>'; });
+  h += '</div>';
+  var kc = GI.pilih >= 0 ? M.kad[GI.pilih] : null, peta = kc ? giPetaGuna() : null;
+  var latar = 'repeating-linear-gradient(90deg, transparent 0 ' + (W - 1) + 'px, #e3e8ef ' + (W - 1) + 'px ' + W + 'px)';
+  urut.forEach(function (r) {
+    var jalur = '<div class="gi-jalur" data-r="' + r + '" style="width:' + (5 * dayW) + 'px;background:' + latar + '">';
+    for (var d = 1; d < 5; d++) jalur += '<div style="position:absolute;top:0;bottom:0;left:' + (d * dayW - 2) + 'px;width:2px;background:#8794a8"></div>';
+    if (kc && giEntiti(kc).indexOf(r) >= 0 && !kc.tetap) {
+      for (var d2 = 0; d2 < 5; d2++) for (var p2 = 1; p2 <= giHad(d2); p2++) {
+        var st = giBoleh(kc, d2 * 100 + p2, peta, r); if (st === 'x') continue;
+        jalur += '<div class="gi-sel ' + st + '" style="left:' + ((d2 * bil + p2 - 1) * W) + 'px;width:' + W + 'px"></div>';
+      }
+    }
+    M.kad.forEach(function (c) {
+      var v = NILAI[c.id]; if (v < 0 || giEntiti(c).indexOf(r) < 0) return;
+      var d = Math.floor(v / 100), p = v % 100, w = giWarna(c);
+      var teks = GI.jenis === 'guru' ? giKelas(c) : giSubjek(c);
+      if (GI.jenis === 'guru' && c.k.length === M.kelas.length) teks = giSubjek(c);
+      var tip = HARI[d] + ' W' + p + (c.len > 1 ? '–' + (p + c.len - 1) : '') + ' · ' + namaPenuh(giSubjek(c)) + ' · ' + giKelas(c) + ' · ' + c.g.map(function (g) { return pendekNama(M.guru[g]); }).join(', ');
+      jalur += '<div class="gi-bk' + (c.tetap ? ' tetap' : '') + (KONFLIK[c.id] ? ' konflik' : '') + (c.id === GI.pilih ? ' pilih' : '') + '" data-id="' + c.id + '" data-r="' + r + '" title="' + esc2(tip) + '" style="left:' + ((d * bil + p - 1) * W + 1) + 'px;width:' + (c.len * W - 2) + 'px;background-color:' + w.bg + ';color:' + w.fg + ';font-size:' + (teks.length > 6 ? 9 : 11) + 'px">' + esc2(teks) + '</div>';
+    });
+    jalur += '</div>';
+    h += '<div class="gi-brs' + (r === GI.baris ? ' aktif' : '') + '" style="--rh:' + RH + 'px"><div class="gi-lbl" data-lbl="' + r + '" style="width:' + LW + 'px" title="' + esc2(giNamaPenuh(r)) + '">' + esc2(giNamaBaris(r)) + '</div>' + jalur + '</div>';
+  });
+  $('giGrid').innerHTML = h || '<div style="padding:20px">Tiada padanan.</div>';
+  var isu = JE.semak(MODEL, NILAI).filter(function (x, i, a) { return a.indexOf(x) === i; }).length;
+  $('giIsu').textContent = isu ? '⚠ ' + isu + ' isu' : '✓ Tiada pertindihan'; $('giIsu').className = 'isu' + (isu ? ' x' : '');
+  $('giUndo').disabled = !UNDO.length;
+  giBawah();
+}
+function giBawah() {
+  var r = GI.baris, M = MODEL;
+  if (r < 0) { $('giBawah').innerHTML = '<div class="ft">Tekan nama atau blok untuk melihat kad. <small>Seret blok ke petak lain dalam baris yang sama · hijau = boleh · kuning = tukar · merah = bertindih.</small></div>'; return; }
+  var kad = M.kad.filter(function (c) { return giEntiti(c).indexOf(r) >= 0; }).sort(function (a, b) { return (NILAI[a.id] < 0) - (NILAI[b.id] < 0) || NILAI[a.id] - NILAI[b.id]; });
+  var waktu = kad.reduce(function (t, c) { return t + (NILAI[c.id] >= 0 ? c.len : 0); }, 0), belum = kad.filter(function (c) { return NILAI[c.id] < 0; }).length;
+  $('giBawah').innerHTML = '<div class="ft">Penapis: (' + esc2(giNamaBaris(r)) + ') ' + esc2(giNamaPenuh(r)) + ' <small>· ' + waktu + ' waktu' + (belum ? ' · <b style="color:#b91c1c">' + belum + ' kad belum diletak</b>' : '') + '</small></div><div class="gi-cip">' +
+    kad.map(function (c) { var w = giWarna(c), t = GI.jenis === 'guru' ? (c.k.length === M.kelas.length ? giSubjek(c) : giKelas(c)) : giSubjek(c);
+      return '<div class="gi-bk' + (NILAI[c.id] < 0 ? ' belum' : '') + (c.id === GI.pilih ? ' pilih' : '') + '" data-id="' + c.id + '" data-r="' + r + '" title="' + esc2(namaPenuh(giSubjek(c)) + ' · ' + c.len + ' waktu') + '" style="background-color:' + w.bg + ';color:' + w.fg + '">' + esc2(t) + (c.len > 1 ? ' <small style="opacity:.8;margin-left:3px">×' + c.len + '</small>' : '') + '</div>'; }).join('') + '</div>';
+}
+/* alih / tukar kad c ke nilai v2 dalam konteks baris (entiti) r – logik sama seperti "Alih / Tukar" */
+function giAlih(id, v2, r) {
+  var c = MODEL.kad[id], v1 = NILAI[id];
+  if (c.tetap) { toast('Blok ini ada Slot Tetap (cth Perhimpunan).'); return; }
+  if (v1 === v2) return;
+  var d = Math.floor(v2 / 100), p = v2 % 100;
+  if (p < 1 || p + c.len - 1 > giHad(d)) { toast('Blok ' + c.len + ' waktu tidak muat di situ.'); return; }
+  var lain = MODEL.kad.filter(function (b) { return b.id !== id && NILAI[b.id] === v2 && giEntiti(b).indexOf(r) >= 0; })[0], langkah = [{ id: id, v: v1 }];
+  if (lain) {
+    if (lain.tetap) { toast('Tidak boleh tukar dengan Slot Tetap.'); return; }
+    if (v1 < 0 || (v1 % 100) + lain.len - 1 > giHad(Math.floor(v1 / 100))) { toast('Tidak boleh tukar: blok ' + lain.len + ' waktu tidak muat.'); return; }
+    langkah.push({ id: lain.id, v: NILAI[lain.id] }); NILAI[lain.id] = v1;
+  }
+  NILAI[id] = v2; UNDO.push(langkah);
+  GI.pilih = -1; selepasSunting(lain ? 'Ditukar dengan ' + labelBlok(lain) : 'Dialih ke ' + HARI[d] + ' waktu ' + p); lukisInduk();
+}
+function giPetak(jalur, x) {   // x relatif jalur → nilai
+  var bil = MODEL.tet.bil, i = Math.floor(x / GI.W), d = Math.floor(i / bil), p = i % bil + 1;
+  return d >= 0 && d < 5 ? d * 100 + p : -1;
+}
+/* seret (tetikus & sentuh) */
+(function () {
+  var seret = null;
+  $('gi').addEventListener('pointerdown', function (e) {
+    var bk = e.target.closest('.gi-bk'); if (!bk || bk.classList.contains('hantu')) return;
+    var id = +bk.getAttribute('data-id'); if (MODEL.kad[id].tetap) { GI.pilih = id; GI.baris = +bk.getAttribute('data-r'); lukisInduk(); toast('Slot Tetap – tidak boleh dialih.'); return; }
+    var rb = bk.getBoundingClientRect();
+    seret = { id: id, r: +bk.getAttribute('data-r'), el: bk, x0: e.clientX, y0: e.clientY, dx: e.clientX - rb.left, gerak: false, w: rb.width, h: rb.height };
+    bk.setPointerCapture && bk.setPointerCapture(e.pointerId);
+  });
+  $('gi').addEventListener('pointermove', function (e) {
+    if (!seret) return;
+    if (!seret.gerak && Math.abs(e.clientX - seret.x0) + Math.abs(e.clientY - seret.y0) < 6) return;
+    if (!seret.gerak) {
+      seret.gerak = true; GI.pilih = seret.id; GI.baris = seret.r; lukisInduk();
+      var g = document.createElement('div'); g.className = 'gi-bk hantu'; g.innerHTML = seret.el.innerHTML;
+      g.style.cssText = 'width:' + seret.w + 'px;height:' + seret.h + 'px;background-color:' + seret.el.style.backgroundColor + ';color:' + seret.el.style.color; document.body.appendChild(g); seret.hantu = g;
+    }
+    seret.hantu.style.left = (e.clientX - seret.dx) + 'px'; seret.hantu.style.top = (e.clientY - seret.h / 2) + 'px';
+  });
+  function lepas(e) {
+    if (!seret) return; var s = seret; seret = null;
+    if (s.hantu) s.hantu.remove();
+    if (!s.gerak) { // tekan sahaja
+      if (GI.pilih === s.id) GI.pilih = -1; else { GI.pilih = s.id; GI.baris = s.r; }
+      lukisInduk(); return;
+    }
+    var jalur = document.querySelector('.gi-jalur[data-r="' + s.r + '"]'); if (!jalur) { lukisInduk(); return; }
+    var rj = jalur.getBoundingClientRect(); if (e.clientY < rj.top - GI.RH * 1.5 || e.clientY > rj.bottom + GI.RH * 1.5) { GI.pilih = -1; lukisInduk(); toast('Lepaskan dalam baris yang sama.'); return; }
+    var v = giPetak(jalur, e.clientX - s.dx + GI.W / 2 - rj.left); if (v < 0) { lukisInduk(); return; }
+    giAlih(s.id, v, s.r);
+  }
+  $('gi').addEventListener('pointerup', lepas);
+  $('gi').addEventListener('pointercancel', function () { if (seret && seret.hantu) seret.hantu.remove(); seret = null; lukisInduk(); });
+  /* tekan petak kosong / nama baris */
+  $('giGrid').addEventListener('click', function (e) {
+    var lbl = e.target.closest('[data-lbl]'); if (lbl) { GI.baris = +lbl.getAttribute('data-lbl'); GI.pilih = -1; lukisInduk(); return; }
+    if (e.target.closest('.gi-bk')) return;
+    var jalur = e.target.closest('.gi-jalur'); if (!jalur || GI.pilih < 0) return;
+    var r = +jalur.getAttribute('data-r'); if (giEntiti(MODEL.kad[GI.pilih]).indexOf(r) < 0) { toast('Pilih petak dalam baris ' + giNamaBaris(GI.baris) + '.'); return; }
+    var v = giPetak(jalur, e.clientX - jalur.getBoundingClientRect().left); if (v >= 0) giAlih(GI.pilih, v, r);
+  });
+})();
+
+function undoSunting() {
+  var l = UNDO.pop(); if (!l) return;
+  l.forEach(function (x) { NILAI[x.id] = x.v; });
+  $('btnUndo').disabled = !UNDO.length; selepasSunting('Langkah dibatalkan');
+}
+function selepasSunting(msg) {
+  KONFLIK = JE.konflikKad(MODEL, NILAI); simpanTempatan(); isiSunting(); lukisPratonton(); kemasSemak(); if (msg) toast(msg);
+}
+function kemasSemak() {
+  var isu = JE.semak(MODEL, NILAI).filter(function (x, i, a) { return a.indexOf(x) === i; });
+  $('sStatus').innerHTML = isu.length ? '<div class="ralat"><b>' + isu.length + ' isu</b> (blok merah):<ul>' + isu.slice(0, 8).map(function (x) { return '<li>' + esc2(x) + '</li>'; }).join('') + '</ul></div>'
+    : '<div class="ringkas"><span class="lc ok">✓ Tiada pertindihan guru / kelas</span><span class="lc ok">✓ Tiada waktu kosong</span></div>';
+}
+/* ---------------- Simpan / buka jadual siap ---------------- */
+function pakejHasil() { return { jenis: 'EZDTHO-JadualGuru', versi: 1, masa: new Date().toISOString(), baris: DATA.baris, subjekNama: DATA.subjekNama, tet: MODEL.tet, nilai: Array.prototype.slice.call(NILAI) }; }
+function simpanTempatan() { if (!simpanLS('jg_hasil', pakejHasil())) console.warn('Storan penuh – guna Simpan fail jadual'); }
+function simpanFail() {
+  if (!NILAI) return;
+  var b = new Blob([JSON.stringify(pakejHasil())], { type: 'application/json' }), a = document.createElement('a'), t = new Date();
+  a.href = URL.createObjectURL(b); a.download = 'Jadual_Guru_EZDTHO_' + t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate() + '.json'; a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  toast('Fail jadual disimpan. Buka semula bila-bila masa untuk betulkan atau cetak.');
+}
+function pulihHasil(o) {
+  if (!o || o.jenis !== 'EZDTHO-JadualGuru' || !o.baris || !o.nilai) { toast('Fail ini bukan fail jadual EZDTHO.'); return; }
+  DATA = { baris: o.baris, subjekNama: o.subjekNama || JG_SUBJEK, tanpaGuru: 0, ralat: [] };
+  MODEL = JE.bina(JSON.parse(JSON.stringify(o.baris)), o.tet); MODEL.subjekNama = DATA.subjekNama;
+  if (MODEL.kad.length !== o.nilai.length) { toast('Fail jadual tidak sepadan.'); return; }
+  NILAI = o.nilai.slice();
+  $('infoData').innerHTML = '<div class="ringkas"><span class="lc ok">✓ Jadual dibuka</span><span class="lc">' + MODEL.kelas.length + ' kelas</span><span class="lc">' + MODEL.guru.length + ' guru</span></div>';
+  ['k3', 'k4'].forEach(function (k) { $(k).classList.remove('mati'); });
+  binaTetapanTing(MODEL.kelas);
+  laporan();
+  $('k5').scrollIntoView({ behavior: 'smooth' });
+}
+$('failJson').addEventListener('change', function (e) {
+  var f = e.target.files[0]; if (!f) return;
+  var r = new FileReader(); r.onload = function () { try { pulihHasil(JSON.parse(r.result)); } catch (err) { toast('Fail tidak dapat dibaca.'); } }; r.readAsText(f); e.target.value = '';
+});
+(function () {
+  var o = bacaLS('jg_hasil'); if (!o || !o.nilai) return;
+  var t = new Date(o.masa);
+  $('kotakLama').style.display = '';
+  $('kotakLama').innerHTML = '🗓️ Jadual terakhir dalam peranti ini (' + t.getDate() + ' ' + BULAN[t.getMonth()] + ' ' + t.getFullYear() + ').<div class="butang"><button class="btn garis" id="btnSambung">↻ Buka &amp; sambung betulkan</button></div>';
+  $('btnSambung').onclick = function () { pulihHasil(bacaLS('jg_hasil')); };
+})();
+
+/* ---------------- PDF & Excel ---------------- */
+function pdfBaru() { return new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter', compress: true }); }
+function pdfSatu() {
+  if (!NILAI) return;
+  var doc = pdfBaru(), i = +$('pilihNama').value || 0;
+  lukisHalaman(PenPdf(doc), PAPAR, i);
+  var nama = PAPAR === 'guru' ? MODEL.guru[i] : 'Kelas ' + MODEL.kelas[i];
+  doc.save(namaFailSelamat('Jadual ' + nama) + '.pdf'); tawarSokong();
+}
+function pdfSemua(jenis) {
+  if (!NILAI) return;
+  overlay(true, 'Menyediakan PDF…');
+  setTimeout(function () {
+    try {
+      var doc = pdfBaru(), pen = PenPdf(doc);
+      var senarai = jenis === 'guru' ? MODEL.guru.map(function (g, i) { return [i, g]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }).map(function (x) { return x[0]; })
+        : MODEL.kelas.map(function (_, i) { return i; });
+      senarai.forEach(function (i, n) { if (n) doc.addPage('letter', 'landscape'); lukisHalaman(pen, jenis, i); });
+      doc.save(jenis === 'guru' ? 'Jadual Waktu Guru (' + senarai.length + ' guru).pdf' : 'Jadual Waktu Kelas (' + senarai.length + ' kelas).pdf'); tawarSokong();
+    } catch (e) { toast('Ralat PDF: ' + e.message, 6000); }
+    overlay(false);
+  }, 60);
+}
+function eksportExcel() {
+  if (!NILAI) return;
+  var M = MODEL, wb = XLSX.utils.book_new(), aoa = [['Hari', 'Waktu', 'Masa (Ting ' + (parseInt(M.kelas[0], 10) || '') + ')', 'Tempoh (waktu)', 'Kelas', 'Subjek', 'Guru', 'Bilik']];
+  var baris = [];
+  M.kad.forEach(function (c) {
+    var v = NILAI[c.id]; if (v < 0) return;
+    var d = Math.floor(v / 100), p = v % 100, br = c.baris.map(function (i) { return M.baris[i]; });
+    br.forEach(function (b) {
+      var m = JE.masaWaktu(M.tet, parseInt(b.kelas, 10) || parseInt(M.kelas[0], 10), p);
+      baris.push([d, p, HARI[d], p + (c.len > 1 ? '-' + (p + c.len - 1) : ''), JE.jam(m[0]), c.len, b.kelas || '-', b.subjek, b.guru.join(', '), b.bilik || '']);
+    });
+  });
+  baris.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || String(a[6]).localeCompare(b[6]); });
+  baris.forEach(function (r) { aoa.push([r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]]); });
+  var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 8 }, { wch: 7 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 50 }, { wch: 8 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Jadual Induk');
+  XLSX.writeFile(wb, 'Jadual_Induk_EZDTHO.xlsx'); tawarSokong();
+}
+</script>
+</body>
+</html>

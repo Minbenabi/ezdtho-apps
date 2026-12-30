@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ms">
+<!-- EZDTHO · Minit Mesyuarat (AI) · © 2026 SistemGuru.My -->
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minit Mesyuarat · EZDTHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Arimo:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root { --biru: #0b2545; --biru3: #1e4a8a; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Poppins', system-ui, sans-serif; background: #f4f6fa; color: var(--ink); font-size: 14px; }
+  .atas { background: var(--biru); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: sticky; top: 0; z-index: 10; }
+  .atas a { color: #fff; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; }
+  .atas b { font-size: 16px; flex: 1; }
+  main { max-width: 860px; margin: 0 auto; padding: 12px 14px 40px; }
+  .kad { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .kad.ai { border-color: #ddd6fe; background: #faf8ff; }
+  .tj { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--biru); font-size: 15px; margin-bottom: 6px; }
+  .tj .k { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .btn { border: 0; border-radius: 11px; padding: 10px 14px; font: 600 13.5px 'Poppins'; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn.utama { background: var(--biru); color: #fff; } .btn.garis { background: #fff; color: var(--biru); border: 1.5px solid var(--line); } .btn.ungu { background: #6d28d9; color: #fff; } .btn.kecil { padding: 6px 10px; font-size: 12.5px; }
+  .butang { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .muatnaik { display: block; border: 2px dashed #b6c3d6; border-radius: 12px; padding: 11px; text-align: center; cursor: pointer; color: var(--biru3); font-weight: 600; background: #f8fafc; margin-top: 6px; font-size: 13px; }
+  .muatnaik input { display: none; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 10px 0 4px; }
+  input[type=text], input[type=date], textarea, select { width: 100%; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14.5px 'Poppins'; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.45; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; } .grid2 > * { min-width: 0; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 10px; } .grid3 > * { min-width: 0; }
+  .fail { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .fail span { background: #eef2ff; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  .pk { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 10px; background: #fbfcfe; }
+  .pk .h { display: flex; gap: 6px; align-items: center; } .pk .h b { flex: 0 0 auto; color: var(--biru); }
+  .pk .h input { flex: 1; font-weight: 600; } .pk .h button { border: 0; background: #eef1f6; border-radius: 8px; width: 30px; height: 30px; cursor: pointer; flex-shrink: 0; }
+  .pk .h button.x { background: #fee2e2; color: #991b1b; }
+  #pratonton { background: #e5e9f0; border-radius: 12px; padding: 10px; margin-top: 10px; display: none; max-height: 75vh; overflow: auto; }
+  .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 18px; } .foot a { color: #5b5b66; font-weight: 600; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(11,37,69,.6); display: none; place-items: center; z-index: 99; color: #fff; font-weight: 600; text-align: center; padding: 20px; }
+  .overlay.on { display: grid; }
+  .spinner { width: 42px; height: 42px; border: 5px solid rgba(255,255,255,.3); border-top-color: #a78bfa; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--biru); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 100; display: none; max-width: 92vw; }
+  @media (max-width: 560px) { .grid2, .grid3 { grid-template-columns: 1fr; } .butang .btn { flex: 1 1 auto; } }
+  /* ===== halaman minit A4 ===== */
+  #pentas { position: fixed; left: -10000px; top: 0; }
+  .mh { width: 794px; height: 1123px; background: #fff; position: relative; overflow: hidden; font-family: 'Arimo', Arial, sans-serif; color: #000; font-size: 13.5px; line-height: 1.45; }
+  .mh .isi { position: absolute; left: 76px; right: 70px; top: 60px; bottom: 70px; }
+  .mh .nh { position: absolute; bottom: 30px; left: 0; right: 0; text-align: center; font-size: 11px; }
+  .mh h1 { font-size: 15px; text-align: center; margin: 0 0 14px; text-decoration: underline; text-transform: uppercase; }
+  .mh table.inf td { padding: 1px 6px 1px 0; vertical-align: top; } .mh table.inf td:first-child { width: 110px; font-weight: 700; }
+  .mh h2 { font-size: 13.5px; margin: 12px 0 4px; text-decoration: underline; }
+  .mh ol { margin: 0 0 6px; padding-left: 26px; } .mh li { margin: 0 0 1px; }
+  .mh table.pk { width: 100%; border-collapse: collapse; } .mh table.pk th, .mh table.pk td { border: 1px solid #000; padding: 5px 7px; vertical-align: top; text-align: left; }
+  .mh table.pk th { background: #e5e7eb; text-align: center; } .mh table.pk td.c { text-align: center; } .mh table.pk td .t { font-weight: 700; margin-bottom: 3px; }
+  .mh table.pk td .s { display: flex; gap: 6px; text-align: justify; } .mh table.pk td .s span { flex: 0 0 30px; }
+  .mh .tt { display: flex; justify-content: space-between; margin-top: 22px; } .mh .tt div { width: 45%; } .mh .tt b { display: block; margin-top: 46px; }
+</style>
+<?!= include('Premium') ?>
+</head>
+<body>
+<script type="application/json" id="asetData"><?!= asetJson ?></script>
+<div class="atas"><a id="lnkUtama" href="#" title="Laman utama EZDTHO" aria-label="Laman utama"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a><b>Minit Mesyuarat</b></div>
+<main>
+  <div class="kad">
+    <div class="tj"><span class="no">1</span>Maklumat mesyuarat</div>
+    <label>Tajuk minit</label><input type="text" data-f="tajuk" placeholder="MINIT MESYUARAT PANITIA SEJARAH BIL. 4/2026" list="dlTajuk">
+    <datalist id="dlTajuk"><option value="MINIT MESYUARAT PANITIA … BIL. /2026"><option value="MINIT MESYUARAT JAWATANKUASA KURIKULUM BIL. /2026"><option value="MINIT MESYUARAT JAWATANKUASA HAL EHWAL MURID BIL. /2026"><option value="MINIT MESYUARAT JAWATANKUASA KOKURIKULUM BIL. /2026"><option value="MINIT MESYUARAT GURU BIL. /2026"><option value="MINIT MESYUARAT AJK PIBG BIL. /2026"></datalist>
+    <div class="grid3"><div><label>Tarikh</label><input type="date" data-f="tarikh"></div><div><label>Masa</label><input type="text" data-f="masa" placeholder="2.30 petang"></div><div><label>Tempat</label><input type="text" data-f="tempat" placeholder="Bilik Mesyuarat Utama"></div></div>
+    <label>Pengerusi</label><input type="text" data-f="pengerusi">
+  </div>
+
+  <div class="kad ai">
+    <div class="tj"><span class="no" style="background:#6d28d9">2</span>✨ Nota mesyuarat → AI susun minit</div>
+    <div class="sub">Rakam, tulis atau tampal catatan mesyuarat, atau muat naik gambar nota.</div>
+    <textarea id="nota" rows="7" style="margin-top:8px" placeholder="cth: pengerusi ucap terima kasih. minit lalu disahkan (cadang: pn siti, sokong: en ali). UASA: keputusan 4A meningkat, 5 murid gagal → kelas tambahan Sabtu, tindakan: guru mata pelajaran…"></textarea>
+    <label class="muatnaik">📎 Fail (gambar / PDF / Word) – pilihan<input type="file" id="failAI" multiple accept="image/*,.pdf,.docx"></label>
+    <div class="fail" id="senaraiFail"></div>
+    <div class="butang"><button class="btn garis" id="btnRakam" onclick="rakam()">🎙️ Rakam suara → teks</button><button class="btn ungu" onclick="janaAI()">✨ Susun minit dengan AI</button></div>
+    <div class="sub" id="infoRakam" style="margin-top:6px"></div>
+    <div class="sub" id="tiadaAI" style="display:none;margin-top:6px">AI belum diaktifkan – isi perkara secara manual di langkah 3.</div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no">3</span>Perkara dibincangkan<span class="k" id="jumPk"></span></div>
+    <div class="sub">Isi: satu baris satu butiran (dinomborkan 1.1, 1.2 …).</div>
+    <div id="senaraiPk"></div>
+    <div class="butang"><button class="btn garis kecil" onclick="tambahPk()">＋ Tambah perkara</button><button class="btn garis kecil" onclick="templatPk()">↺ Susunan lazim</button></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no">4</span>Kehadiran &amp; pengesahan</div>
+    <div class="grid2"><div><label>Hadir (satu baris satu)</label><textarea data-f="hadir" rows="6"></textarea></div><div><label>Tidak hadir (Nama – sebab)</label><textarea data-f="tidakHadir" rows="3"></textarea><label>Turut hadir</label><textarea data-f="turutHadir" rows="2"></textarea></div></div>
+    <div class="grid2"><div><label>Disediakan oleh</label><input type="text" data-f="sedia"><input type="text" data-f="sediaJ" placeholder="Setiausaha" style="margin-top:6px"></div>
+      <div><label>Disahkan oleh</label><input type="text" data-f="sah"><input type="text" data-f="sahJ" placeholder="Pengerusi" style="margin-top:6px"></div></div>
+  </div>
+
+  <div class="kad">
+    <div class="tj"><span class="no">5</span>Jana minit</div>
+    <div class="butang"><button class="btn garis" onclick="pratonton()">👁 Pratonton</button><button class="btn utama" onclick="janaPdf()">⬇ PDF</button><button class="btn garis" onclick="janaWord()">⬇ Word</button></div>
+    <div id="pratonton"></div>
+    <div class="sub" style="margin-top:6px">Disimpan automatik dalam peranti ini.</div>
+  </div>
+  <div class="foot">© 2026 EZDTHO · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+</main>
+<div id="pentas"></div>
+<div class="overlay" id="overlay"><div><div class="spinner"></div><div id="overlayMsg">Memproses…</div></div></div>
+<div class="toast" id="toast"></div>
+
+<?!= include('Bersama') ?>
+<?!= include('Word') ?>
+<script>
+$('lnkUtama').href = pautan('');
+var LAZIM = [['UCAPAN ALU-ALUAN PENGERUSI', [], 'Makluman'], ['PENGESAHAN MINIT MESYUARAT LALU', ['Minit mesyuarat lalu telah dibentangkan dan disahkan tanpa pindaan.', 'Dicadangkan oleh : …', 'Disokong oleh : …'], 'Makluman'],
+  ['PERKARA BERBANGKIT', ['Tiada.'], ''], ['HAL-HAL LAIN', ['Tiada.'], ''], ['PENUTUP', ['Pengerusi merakamkan ucapan terima kasih kepada semua ahli yang hadir.', 'Mesyuarat ditangguhkan pada jam … .'], '']];
+var LALAI = { tajuk: '', tarikh: isoHariIni(), masa: '', tempat: '', pengerusi: '', hadir: '', tidakHadir: '', turutHadir: '', sedia: '', sediaJ: 'Setiausaha', sah: '', sahJ: 'Pengerusi',
+  perkara: LAZIM.map(function (x) { return { tajuk: x[0], isi: x[1], tindakan: x[2] }; }) };
+var D = Object.assign({}, LALAI, bacaLS('minit_draf') || {}), BAHAN = [];
+function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function simpan() { simpanLS('minit_draf', D); }
+function baris(t) { return String(t || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+
+/* ---------- borang ---------- */
+function isiBorang() { document.querySelectorAll('[data-f]').forEach(function (el) { el.value = D[el.getAttribute('data-f')] || ''; }); lukisPk(); }
+document.querySelector('main').addEventListener('input', function (e) {
+  var f = e.target.getAttribute('data-f'); if (f) { D[f] = e.target.value; if (f === 'pengerusi' && !D.sah) D.sah = ''; simpan(); return; }
+  var i = e.target.getAttribute('data-i'), k = e.target.getAttribute('data-p'); if (i == null || !k) return;
+  D.perkara[+i][k] = k === 'isi' ? baris(e.target.value) : e.target.value; simpan();
+});
+function lukisPk() {
+  $('senaraiPk').innerHTML = D.perkara.map(function (p, i) {
+    return '<div class="pk"><div class="h"><b>' + (i + 1) + '.0</b><input type="text" data-i="' + i + '" data-p="tajuk" value="' + esc2(p.tajuk) + '">' +
+      '<button onclick="gerak(' + i + ',-1)" title="Naik">↑</button><button onclick="gerak(' + i + ',1)" title="Turun">↓</button><button class="x" onclick="buangPk(' + i + ')" title="Buang">✕</button></div>' +
+      '<textarea data-i="' + i + '" data-p="isi" rows="' + Math.max(2, (p.isi || []).length + 1) + '" style="margin-top:6px" placeholder="Butiran…">' + esc2((p.isi || []).join('\n')) + '</textarea>' +
+      '<input type="text" data-i="' + i + '" data-p="tindakan" value="' + esc2(p.tindakan || '') + '" placeholder="Tindakan (cth Semua guru / Makluman)" style="margin-top:6px"></div>';
+  }).join('');
+  $('jumPk').textContent = D.perkara.length + ' perkara';
+}
+function gerak(i, d) { var j = i + d; if (j < 0 || j >= D.perkara.length) return; var t = D.perkara[i]; D.perkara[i] = D.perkara[j]; D.perkara[j] = t; simpan(); lukisPk(); }
+function buangPk(i) { if (!confirm('Buang perkara ' + (i + 1) + '.0?')) return; D.perkara.splice(i, 1); simpan(); lukisPk(); }
+function tambahPk() { var n = D.perkara.length, k = D.perkara.findIndex(function (p) { return /HAL-HAL LAIN/i.test(p.tajuk); }); D.perkara.splice(k >= 0 ? k : n, 0, { tajuk: 'PERKARA BAHARU', isi: [], tindakan: '' }); simpan(); lukisPk(); }
+function templatPk() { if (!confirm('Tetapkan semula perkara kepada susunan lazim?')) return; D.perkara = LALAI.perkara.map(function (p) { return JSON.parse(JSON.stringify(p)); }); simpan(); lukisPk(); }
+
+/* ---------- AI ---------- */
+var AI_ADA = false;
+if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(function (r) { AI_ADA = !!(r && r.ada); $('tiadaAI').style.display = AI_ADA ? 'none' : ''; }).lawatanAIStatus();
+else $('tiadaAI').style.display = '';
+$('failAI').addEventListener('change', function (e) {
+  [].slice.call(e.target.files).forEach(function (f) { BAHAN.push(f); }); e.target.value = '';
+  $('senaraiFail').innerHTML = BAHAN.map(function (f, i) { return '<span>' + esc2(f.name) + ' <a href="#" onclick="BAHAN.splice(' + i + ',1);this.parentNode.remove();return false">✕</a></span>'; }).join('');
+});
+function keBahan(f) {
+  if (/\.docx$/i.test(f.name)) return f.arrayBuffer().then(JSZip.loadAsync).then(function (z) { return z.file('word/document.xml').async('string'); }).then(function (x) { return { nama: f.name, teks: x.replace(/<\/w:tc>/g, ' | ').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '') }; });
+  if (/^image\//.test(f.type)) return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { var im = new Image(); im.onload = function () { var s = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok({ nama: f.name, b64: c.toDataURL('image/jpeg', 0.85).split(',')[1], jenis: 'image/jpeg' }); }; im.src = r.result; }; r.readAsDataURL(f); });
+  return f.arrayBuffer().then(function (b) { var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return { nama: f.name, b64: btoa(s), jenis: 'application/pdf' }; });
+}
+/* C. Rakam mesyuarat → teks (pengecaman suara pelayar); sandaran: butang 🎤 papan kekunci telefon */
+var REK = null;
+function rakam() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var tip = '💡 Alternatif: tekan dalam kotak nota, kemudian tekan <b>🎤</b> pada papan kekunci telefon dan bercakap – teks ditaip automatik.';
+  if (REK) { REK.henti = true; REK.stop(); return; }
+  if (!SR) { $('infoRakam').innerHTML = 'Pelayar ini tidak menyokong rakaman suara terus. ' + tip; $('nota').focus(); return; }
+  var r = new SR(); r.lang = 'ms-MY'; r.continuous = true; r.interimResults = true; REK = r;
+  var asas = $('nota').value ? $('nota').value.replace(/\s*$/, '\n') : '';
+  r.onresult = function (e) { var akhir = '', sementara = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) akhir += e.results[i][0].transcript + '. '; else sementara += e.results[i][0].transcript; }
+    $('nota').value = asas + akhir + sementara; };
+  r.onerror = function (e) { $('infoRakam').innerHTML = (e.error === 'not-allowed' || e.error === 'service-not-allowed' ? '⚠ Mikrofon tidak dibenarkan di sini. ' : '⚠ Rakaman terhenti (' + e.error + '). ') + tip; };
+  r.onend = function () { if (REK && !REK.henti) { asas = $('nota').value.replace(/\s*$/, ' '); try { r.start(); return; } catch (x) {} } REK = null; $('btnRakam').textContent = '🎙️ Rakam suara → teks'; $('btnRakam').classList.remove('ungu'); D.notaRakam = $('nota').value; };
+  try { r.start(); $('btnRakam').textContent = '⏹ Henti rakaman'; $('btnRakam').classList.add('ungu'); $('infoRakam').innerHTML = '🔴 Merakam… cakap dengan jelas. Tekan ⏹ untuk berhenti.'; }
+  catch (x) { REK = null; $('infoRakam').innerHTML = '⚠ Tidak dapat mula merakam. ' + tip; }
+}
+function janaAI() {
+  if (!AI_ADA) { toast('AI belum diaktifkan oleh admin.'); return; }
+  var nota = $('nota').value.trim(); if (!nota && !BAHAN.length) { toast('Tulis nota atau muat naik fail dahulu.'); return; }
+  overlay(true, '✨ AI menyusun minit…');
+  Promise.all(BAHAN.map(keBahan)).then(function (fail) {
+    return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { no(new Error(e && e.message || e)); })
+      .lawatanAI('minit', { nota: nota, fail: fail, info: { tajuk: D.tajuk, tarikh: D.tarikh, masa: D.masa, tempat: D.tempat, pengerusi: D.pengerusi, hadir: baris(D.hadir) } }); });
+  }).then(function (r) {
+    overlay(false);
+    ['tajuk', 'masa', 'tempat', 'pengerusi'].forEach(function (k) { if (r[k] && !/^…?$/.test(r[k])) D[k] = r[k]; });
+    if (r.hadir && r.hadir.length) D.hadir = r.hadir.join('\n'); if (r.tidakHadir && r.tidakHadir.length) D.tidakHadir = r.tidakHadir.join('\n'); if (r.turutHadir && r.turutHadir.length) D.turutHadir = r.turutHadir.join('\n');
+    if (r.perkara && r.perkara.length) D.perkara = r.perkara;
+    if (!D.sah) D.sah = D.pengerusi;
+    simpan(); isiBorang(); toast('✨ Minit disusun oleh AI – semak setiap perkara.', 6000);
+  }).catch(function (e) { overlay(false); toast('AI gagal: ' + e.message, 7000); });
+}
+
+/* ---------- halaman ---------- */
+function bina() {
+  var pentas = $('pentas'), H = [], n = 0; pentas.innerHTML = '';
+  function hal() { var d = document.createElement('div'); d.className = 'mh'; n++; d.innerHTML = '<div class="isi"></div><div class="nh">' + n + '</div>'; pentas.appendChild(d); H.push(d); return d.querySelector('.isi'); }
+  var isi = hal(), lebih = function () { return isi.scrollHeight > isi.clientHeight + 2; };
+  function tambah(h) { var w = document.createElement('div'); w.innerHTML = h; isi.appendChild(w); if (lebih() && isi.children.length > 1) { w.remove(); isi = hal(); isi.appendChild(w); } }
+  var t = bacaTarikh(D.tarikh);
+  tambah('<h1>' + esc2(D.tajuk || 'MINIT MESYUARAT') + '</h1><table class="inf"><tr><td>Tarikh</td><td>: ' + esc2(t ? tHari(t) : '') + '</td></tr><tr><td>Masa</td><td>: ' + esc2(D.masa) + '</td></tr><tr><td>Tempat</td><td>: ' + esc2(D.tempat) + '</td></tr><tr><td>Pengerusi</td><td>: ' + esc2(D.pengerusi) + '</td></tr></table>');
+  [['Kehadiran', D.hadir], ['Tidak Hadir', D.tidakHadir], ['Turut Hadir', D.turutHadir]].forEach(function (k) { var b = baris(k[1]); if (b.length) tambah('<h2>' + k[0] + '</h2>' + b.map(function (x, i) { return '<div style="display:flex;gap:6px;margin-left:8px"><span style="flex:0 0 26px">' + (i + 1) + '.</span><span>' + esc2(x) + '</span></div>'; }).join('')); });
+  var kep = '<tr><th style="width:52px">Bil</th><th>Perkara</th><th style="width:130px">Tindakan</th></tr>', tb = null;
+  function jadualBaru() { var w = document.createElement('div'); w.innerHTML = '<table class="pk">' + kep + '</table>'; isi.appendChild(w); tb = w.querySelector('table'); }
+  tambah('<div style="height:10px"></div>'); jadualBaru(); if (lebih()) { isi.lastChild.remove(); isi = hal(); jadualBaru(); }
+  D.perkara.forEach(function (p, i) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td class="c">' + (i + 1) + '.0</td><td><div class="t">' + esc2(String(p.tajuk || '').toUpperCase()) + '</div>' + (p.isi || []).map(function (x, j) { return '<div class="s"><span>' + (i + 1) + '.' + (j + 1) + '</span><div>' + esc2(x) + '</div></div>'; }).join('') + '</td><td class="c">' + esc2(p.tindakan || '') + '</td>';
+    tb.appendChild(tr);
+    if (lebih() && tb.rows.length > 2) { tr.remove(); isi = hal(); jadualBaru(); tb.appendChild(tr); }
+  });
+  tambah('<div class="tt"><div>Disediakan oleh,<b>(' + esc2(String(D.sedia || '……………………').toUpperCase()) + ')</b>' + esc2(D.sediaJ) + '</div><div>Disahkan oleh,<b>(' + esc2(String(D.sah || D.pengerusi || '……………………').toUpperCase()) + ')</b>' + esc2(D.sahJ) + '</div></div>');
+  return H;
+}
+function pratonton() {
+  var hs = bina(), box = $('pratonton'); box.style.display = 'block'; box.innerHTML = '';
+  var sk = Math.min(1, (box.clientWidth - 20) / 794);
+  hs.forEach(function (h) { var w = document.createElement('div'); w.style.cssText = 'width:' + 794 * sk + 'px;height:' + 1123 * sk + 'px;overflow:hidden;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.18)'; h.style.transform = 'scale(' + sk + ')'; h.style.transformOrigin = 'top left'; w.appendChild(h); box.appendChild(w); });
+  box.scrollIntoView({ behavior: 'smooth' }); toast(hs.length + ' halaman.');
+}
+function namaFail() { return namaFailSelamat(String(D.tajuk || 'Minit Mesyuarat').replace(/\//g, '-')); }
+function janaPdf() {
+  var hs = bina(), doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  hs.reduce(function (pr, h, i) { return pr.then(function () { overlay(true, 'PDF ' + (i + 1) + '/' + hs.length + '…');
+    return html2canvas(h, { scale: 2, backgroundColor: '#ffffff', logging: false }).then(function (cv) { if (i) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); }); }); }, Promise.resolve())
+    .then(function () { overlay(false); $('pentas').innerHTML = ''; doc.save(namaFail() + '.pdf'); toast('✅ PDF minit (' + hs.length + ' halaman).'); tawarSokong(); })
+    .catch(function (e) { overlay(false); toast('Ralat: ' + e.message, 6000); });
+}
+function janaWord() {
+  var t = bacaTarikh(D.tarikh), x = '';
+  x += WX.p(WX.r(String(D.tajuk || 'MINIT MESYUARAT').toUpperCase(), { b: true, u: true }), { jc: 'center', after: 200 });
+  x += WX.tbl([['Tarikh', t ? tHari(t) : ''], ['Masa', D.masa], ['Tempat', D.tempat], ['Pengerusi', D.pengerusi]].map(function (r) { return [{ c: WX.p(WX.r(r[0], { b: true }), { after: 20 }) }, { c: WX.p(WX.r(': ' + (r[1] || '')), { after: 20 }) }]; }), [1700, 7900]);
+  [['Kehadiran', D.hadir], ['Tidak Hadir', D.tidakHadir], ['Turut Hadir', D.turutHadir]].forEach(function (k) { var b = baris(k[1]); if (!b.length) return;
+    x += WX.p(WX.r(k[0], { b: true, u: true }), { before: 160, after: 60 }); b.forEach(function (n, i) { x += WX.p(WX.r((i + 1) + '.') + WX.tab() + WX.r(n), { ind: { l: 567, h: 567 }, tabs: [567], after: 0 }); }); });
+  x += WX.p('', { after: 120 });
+  var rows = [[{ c: WX.p(WX.r('Bil', { b: true }), { jc: 'center', after: 0 }) }, { c: WX.p(WX.r('Perkara', { b: true }), { jc: 'center', after: 0 }) }, { c: WX.p(WX.r('Tindakan', { b: true }), { jc: 'center', after: 0 }) }]];
+  D.perkara.forEach(function (p, i) {
+    rows.push([{ c: WX.p(WX.r((i + 1) + '.0'), { jc: 'center', after: 0 }) },
+      { c: WX.p(WX.r(String(p.tajuk || '').toUpperCase(), { b: true }), { after: 60 }) + (p.isi || []).map(function (s, j) { return WX.p(WX.r((i + 1) + '.' + (j + 1)) + WX.tab() + WX.r(s), { ind: { l: 567, h: 567 }, tabs: [567], jc: 'both', after: 60 }); }).join('') },
+      { c: WX.p(WX.r(p.tindakan || ''), { jc: 'center', after: 0 }) }]);
+  });
+  x += WX.tbl(rows, [800, 6900, 1900], { grid: true, pad: 90 });
+  x += WX.p('', { after: 240 });
+  x += WX.tbl([[{ c: WX.p(WX.r('Disediakan oleh,'), { after: 0 }) + WX.kosong(2) + WX.p(WX.r('(' + String(D.sedia || '……………………').toUpperCase() + ')', { b: true }) + WX.r('\n' + (D.sediaJ || '')), { after: 0 }) },
+    { c: WX.p(WX.r('Disahkan oleh,'), { after: 0 }) + WX.kosong(2) + WX.p(WX.r('(' + String(D.sah || D.pengerusi || '……………………').toUpperCase() + ')', { b: true }) + WX.r('\n' + (D.sahJ || '')), { after: 0 }) }]], [4800, 4800]);
+  buatDocx([{ xml: x, kepala: false, kaki: false }], namaFail() + '.docx');
+}
+isiBorang();
+</script>
+</body>
+</html>
