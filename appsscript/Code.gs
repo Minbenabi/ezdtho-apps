@@ -10,7 +10,7 @@
  *
  * © 2026 Dibangunkan oleh Abdul Muhaimin bin Abirerah, Guru SMK Desa Tun Hussein Onn
  *
- * Versi: 3.34 (2 Jan 2027)
+ * Versi: 3.35 (2 Jan 2027)
  *
  * Fail: Code.gs (bahagian server Google Apps Script)
  */
@@ -128,7 +128,8 @@ function reliefSegerak(pin, dataJson) {
     if (pinSah && pin !== pinSah) throw new Error('PIN salah.');
     var klien = JSON.parse(dataJson || '{}'), pelayan = reliefBacaSimpanan_();
     if (pelayan && pelayan.masa > (klien.masa || 0)) return { pesan: pesanPin + 'Data pelayan lebih baharu – dimuat ke peranti ini.', data: pelayan };
-    if (klien.jadual || (klien.sejarah && klien.sejarah.length)) {
+    // tetapan (termasuk senarai guru dikecualikan tetap) juga disimpan walaupun jadual rasmi & sejarah kosong – supaya sama pada semua peranti
+    if (klien.jadual || klien.jadualPetang || (klien.sejarah && klien.sejarah.length) || (klien.tetapan && Object.keys(klien.tetapan).length)) {
       var json = JSON.stringify(klien);
       if (json.length > 450000) throw new Error('Data terlalu besar untuk disegerak (' + Math.round(json.length / 1000) + ' KB). Simpan sandaran fail.');
       reliefTulisSimpanan_(json);
@@ -239,12 +240,23 @@ function lawatanAI(tugas, data) {
       'Guru dirujuk sebagai "Guru #n" (nama disembunyikan).\n\n<data>\n' + JSON.stringify(data) + '\n</data>' }],
       s({ ringkasan: STR, cadangan: { type: 'array', items: STR } }), AI_SISTEM_);
   }
-  if (tugas === 'reliefMesej') {      // Relief: mesej bebas (WhatsApp) → guru tidak hadir
-    return aiPanggil_([{ type: 'text', text: 'Mesej berikut daripada kumpulan WhatsApp sekolah menyatakan guru yang tidak hadir / tidak mengajar pada ' + (data.tarikh || 'hari ini') + '. ' +
-      'Kenal pasti setiap guru dan padankan kepada SATU nama tepat dalam <senarai_guru> (gunakan nama itu sepenuhnya; abaikan jika tiada padanan jelas). ' +
-      'alasan: pilih yang paling hampir daripada <alasan> (atau tulis ringkas huruf besar). Julat waktu: dari/hingga (waktu 1–14); sepanjang hari = dari 1 hingga 99; "selepas rehat" ≈ dari 6; "pagi sahaja" ≈ hingga 6.\n\n<mesej>\n' + String(data.mesej || '') +
+  if (tugas === 'reliefMesej') {      // Relief: mesej bebas (WhatsApp) → guru tidak hadir + kelas tiada + nama tidak dipadankan
+    var JAM = { type: 'string', description: 'HH:MM (24 jam) atau "" jika tidak dinyatakan' };
+    return aiPanggil_([{ type: 'text', text: 'Mesej berikut daripada kumpulan WhatsApp sekolah menyatakan guru yang tidak hadir / tidak mengajar pada ' + (data.tarikh || 'hari ini') + ', ' + (data.sesi || 'sesi pagi 07:30–14:30') + '.\n' +
+      'PERATURAN:\n' +
+      '1. Padankan setiap guru kepada SATU nama tepat dalam <senarai_guru> (salin nama itu sepenuhnya). Jika tiada padanan, ATAU padan lebih daripada seorang guru (cth dua guru bernama Hafizah), JANGAN teka dan JANGAN abaikan: masukkan ke tidakDipadankan (teks asal + sebab, cth "tiada dalam senarai guru" / "padan 2 guru: A, B").\n' +
+      '2. alasan: pilih yang paling hampir daripada <alasan> (atau tulis ringkas huruf besar).\n' +
+      '3. Julat: bahagian = "penuh" (sepanjang hari / tiada masa disebut), "selepasRehat" (lepas rehat), "sebelumRehat" (pagi sahaja / sebelum rehat), atau "julat" (ada jam atau waktu).\n' +
+      '   Bagi "julat": isi mula/tamat (jam 24 jam ikut sesi; "9.30" sesi pagi = 09:30, "2.30" sesi petang = 14:30) dan/atau dari/hingga (nombor waktu, cth "waktu 1-2" → dari 1 hingga 2; 0 jika tiada).\n' +
+      '   "Lewat, sampai 9.30" = tidak hadir dari mula sesi hingga 09:30 → mula "", tamat "09:30". "Balik pukul 11" = dari 11:00 hingga tamat sesi → mula "11:00", tamat "".\n' +
+      '4. kelasTiada: kelas yang tiada di sekolah (lawatan, program luar, peperiksaan di dewan dll.), tulis ringkas cth "5M", "4A".\n\n<mesej>\n' + String(data.mesej || '') +
       '\n</mesej>\n<senarai_guru>\n' + (data.guru || []).join('\n') + '\n</senarai_guru>\n<alasan>\n' + (data.alasan || []).join(', ') + '\n</alasan>' }],
-      s({ tidakHadir: { type: 'array', items: s({ nama: STR, alasan: STR, dari: { type: 'integer' }, hingga: { type: 'integer' }, catatan: STR }) } }), AI_SISTEM_);
+      s({
+        tidakHadir: { type: 'array', items: s({ nama: STR, alasan: STR, bahagian: { type: 'string', enum: ['penuh', 'julat', 'selepasRehat', 'sebelumRehat'] },
+          mula: JAM, tamat: JAM, dari: { type: 'integer', description: 'nombor waktu mula, 0 jika tiada' }, hingga: { type: 'integer', description: 'nombor waktu akhir, 0 jika tiada' }, catatan: STR }) },
+        kelasTiada: { type: 'array', items: STR },
+        tidakDipadankan: { type: 'array', items: s({ teks: STR, sebab: STR }) }
+      }), AI_SISTEM_);
   }
   if (tugas === 'senaraiNama') {      // Dokumen Lawatan: senarai nama guru & murid daripada PDF / gambar (termasuk tulisan tangan)
     var bk = /pdf/i.test(data.jenis) ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: data.b64 } }
