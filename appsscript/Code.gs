@@ -10,7 +10,7 @@
  *
  * © 2026 Dibangunkan oleh Abdul Muhaimin bin Abirerah, Guru SMK Desa Tun Hussein Onn
  *
- * Versi: 3.33 (2 Jan 2027)
+ * Versi: 3.34 (2 Jan 2027)
  *
  * Fail: Code.gs (bahagian server Google Apps Script)
  */
@@ -663,7 +663,25 @@ function jadualTerbit(json) {
   } finally { lock.releaseLock(); }
 }
 /** Dipanggil dari Jadual Saya / Relief: jadual terbitan + relief (sejarah) bagi tarikh tertentu. */
+/** Sekali sahaja: padam jadual lama (sebelum 2027) di pelayan – terbitan lama & jadual dalam simpanan relief. Sejarah & tetapan relief dikekalkan. */
+function bersihJadualLama_() {
+  var p = PropertiesService.getScriptProperties(); if (p.getProperty('BERSIH_JADUAL_2027')) return;
+  var lama = function (j) { return j && j.guru && !(String(j.berkuatKuasa || '') >= '2027-01-04'); };
+  try {
+    var t = bacaBesar_(TERBIT_KUNCI);
+    if (t && (lama(t) || (typeof JADUAL_RASMI !== 'undefined' && !(t.masaTerbit > JADUAL_RASMI.masaTerbit)))) {
+      var n = +(p.getProperty(TERBIT_KUNCI + 'N') || 0); for (var i = 0; i < n; i++) p.deleteProperty(TERBIT_KUNCI + i); p.deleteProperty(TERBIT_KUNCI + 'N');
+    }
+    var r = reliefBacaSimpanan_();
+    if (r && (lama(r.jadual) || lama(r.jadualPetang))) {
+      if (lama(r.jadual)) delete r.jadual; if (lama(r.jadualPetang)) delete r.jadualPetang;
+      reliefTulisSimpanan_(JSON.stringify(r));
+    }
+  } catch (e) {}
+  p.setProperty('BERSIH_JADUAL_2027', new Date().toISOString());
+}
 function jadualSayaData(tarikh) {
+  bersihJadualLama_();
   var j = bacaBesar_(TERBIT_KUNCI), r = null;
   // Jadual rasmi (JadualRasmi.gs, kini V1.2027) dipakai jika belum ada terbitan yang lebih baharu dari modul Jadual Guru
   if (typeof JADUAL_RASMI !== 'undefined' && (!j || !(j.masaTerbit > JADUAL_RASMI.masaTerbit))) j = JADUAL_RASMI;

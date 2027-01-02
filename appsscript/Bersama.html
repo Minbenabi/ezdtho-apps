@@ -93,6 +93,14 @@ function lihat(v) {
 }
 function simpanLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 function bacaLS(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+/* Padam jadual lama (sebelum 2027) yang tersimpan dalam peranti – jadual rasmi 2027 dimuat semula dari pelayan */
+(function () {
+  var lama = function (j) { return j && j.guru && !(String(j.berkuatKuasa || '') >= '2027-01-04'); };
+  try {
+    ['re_jadual', 're_jadual_petang'].forEach(function (k) { if (lama(bacaLS(k))) localStorage.removeItem(k); });
+    var sd = bacaLS('saya_data'); if (sd && lama(sd.jadual)) localStorage.removeItem('saya_data');
+  } catch (e) {}
+})();
 function pasangPautanUtama() { var a = $('lnkUtama'); if (a) a.href = pautan(''); }
 
 /* ---------- kepala & kaki surat rasmi ---------- */
