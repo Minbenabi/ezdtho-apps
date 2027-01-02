@@ -59,7 +59,7 @@ ujian('julat waktu (draf lama dari/hingga) masih disokong', () => {
 ujian('kelas tiada → slot Dibatalkan', () => {
   const D = { guru: [guru('A', [sl(1, 'BM', '5M'), sl(2, 'BM', '3A')]), guru('B', [])] };
   const b = RP.jana(D, inp({ tidakHadir: [{ nama: 'A', alasan: 'CS', penuh: true }], kelasTiada: ['5M'] }), {}, []);
-  assert.strictEqual(b[0].gantian, null); assert.strictEqual(b[0].sebab, 'kelas tiada'); assert.strictEqual(b[1].gantian, 'B');
+  assert.strictEqual(b[0].gantian, null); assert.strictEqual(b[0].sebab, 'kelas program'); assert.strictEqual(b[1].gantian, 'B');
 });
 ujian('kunci manual: dikekalkan, dikira dalam had, dan yang tidak sah dilaporkan', () => {
   const D = { guru: [guru('A', [sl(1, 'BM', '3A'), sl(2, 'BM', '3B'), sl(6, 'BM', '3C')]), guru('B', []), guru('C', []), guru('X', [sl(6, 'SJ', '4A')])] };
@@ -73,6 +73,53 @@ ujian('statusGuru: "waktu mengajar" tidak mengira Perhimpunan', () => {
   const D = { guru: [guru('A', [sl(2, 'BM', '3A')]), guru('B', [sl(1, 'PH', ''), sl(5, 'SJ', '4B')])] };
   const r = RP.jana(D, inp({ tidakHadir: [{ nama: 'A', alasan: 'CS', penuh: true }] }), {}, [])[0];
   assert.strictEqual(RP.calonFree(D, inp({ tidakHadir: [{ nama: 'A', penuh: true }] }), [], r)[0].ajar, 1);
+});
+
+// ---- kelas terlibat program: gurunya free pada slot itu ----
+ujian('guru yang kelasnya terlibat program boleh diberi relief kelas lain pada waktu itu', () => {
+  // A tidak hadir W3 (3A). P mengajar 5M pada W3, tetapi 5M ikut program → P free. B sibuk.
+  const D = { guru: [guru('A', [sl(3, 'BM', '3A')]), guru('P', [sl(3, 'SJ', '5M')]), guru('B', [sl(3, 'MT', '4B')])] };
+  const I = inp({ tidakHadir: [{ nama: 'A', alasan: 'CS', penuh: true }], kelasTiada: ['5M'] });
+  const b = RP.jana(D, I, {}, []);
+  assert.strictEqual(b[0].gantian, 'P');
+  assert.deepStrictEqual(RP.semak(D, I, b), [], 'semak tidak anggap P ada kelas');
+  assert.ok(RP.calonFree(D, I, [], b[0]).some(x => x.nama === 'P'), 'senarai tukar pengganti papar P sebagai free');
+  // tanpa program: P sibuk → tiada pengganti
+  assert.strictEqual(RP.jana(D, inp({ tidakHadir: [{ nama: 'A', alasan: 'CS', penuh: true }] }), {}, [])[0].gantian, null);
+});
+ujian('kelas gabungan: guru hanya free jika SEMUA kelas slot itu terlibat program', () => {
+  const D = { guru: [guru('A', [sl(3, 'BM', '3A')]), guru('P', [{ ...sl(3, 'PI', '4B'), kelas: ['4B', '4C'] }])] };
+  assert.strictEqual(RP.jana(D, inp({ tidakHadir: [{ nama: 'A', penuh: true }], kelasTiada: ['4B'] }), {}, [])[0].gantian, null);
+  assert.strictEqual(RP.jana(D, inp({ tidakHadir: [{ nama: 'A', penuh: true }], kelasTiada: ['4B', '4C'] }), {}, [])[0].gantian, 'P');
+});
+ujian('slot kelas program tidak dikira dalam had 7 waktu / berturut', () => {
+  // P ajar 7 waktu, 2 daripadanya 5M (program) → baki 5 waktu, boleh terima relief W8
+  const D = { guru: [guru('A', [sl(8, 'BM', '3A')]), guru('P', [1, 2, 3, 4, 5].map(w => sl(w, 'SJ', '4B')).concat([6, 7].map(w => sl(w, 'SJ', '5M'))))] };
+  const I = inp({ tidakHadir: [{ nama: 'A', penuh: true }], kelasTiada: ['5M'], maksSehari: 7 });
+  assert.strictEqual(RP.jana(D, I, { maksSehari: 7 }, [])[0].gantian, 'P');
+  assert.strictEqual(RP.jana(D, inp({ tidakHadir: [{ nama: 'A', penuh: true }] }), { maksSehari: 7 }, [])[0].gantian, null);
+});
+
+ujian('program berjam: hanya slot dalam jam program dibatalkan; guru free pada jam itu sahaja', () => {
+  // A tidak hadir penuh: 5M W1 (7:30), W3 (8:30), W6 (10:30). Program 5M 8:00–10:00 → W3 sahaja dibatalkan.
+  const D = { guru: [guru('A', [sl(1, 'BM', '5M'), sl(3, 'BM', '5M'), sl(6, 'BM', '5M')]), guru('B', [])] };
+  const b = RP.jana(D, inp({ tidakHadir: [{ nama: 'A', penuh: true }], program: [{ kelas: ['5M'], nama: 'Lawatan', penuh: false, mula: 480, tamat: 600 }] }), {}, []);
+  assert.deepStrictEqual(b.map(r => r.waktu + ':' + (r.gantian || r.sebab)), ['1:B', '3:kelas program', '6:B']);
+  // P ajar 5M W3 & W6; program 8:00–10:00 → P free W3 sahaja
+  const D2 = { guru: [guru('A', [sl(3, 'BM', '3A'), sl(6, 'BM', '3B')]), guru('P', [sl(3, 'SJ', '5M'), sl(6, 'SJ', '5M')])] };
+  const b2 = RP.jana(D2, inp({ tidakHadir: [{ nama: 'A', penuh: true }], program: [{ kelas: ['5M'], penuh: false, mula: 480, tamat: 600 }] }), {}, []);
+  assert.deepStrictEqual(b2.map(r => r.waktu + ':' + r.gantian), ['3:P', '6:null']);
+});
+ujian('2–3 program dalam hari yang sama (kelas & jam berbeza)', () => {
+  const D = { guru: [guru('A', [sl(1, 'BM', '5M'), sl(2, 'BM', '4A'), sl(6, 'BM', '5M'), sl(7, 'BM', '3C')]), guru('B', [])] };
+  const program = [{ kelas: ['5M'], nama: 'Sentuhan Akhir', penuh: false, mula: 450, tamat: 510 }, { kelas: ['4A'], nama: 'Lawatan', penuh: true }, { kelas: ['3C'], nama: 'Sukan', penuh: false, mula: 660, tamat: 720 }];
+  const b = RP.jana(D, inp({ tidakHadir: [{ nama: 'A', penuh: true }], program }), {}, []);
+  assert.deepStrictEqual(b.map(r => r.waktu + ':' + (r.gantian || r.sebab)), ['1:kelas program', '2:kelas program', '6:B', '7:kelas program']);
+});
+ujian('kelasTiada lama (draf lama) masih dikira program sepanjang hari', () => {
+  const D = { guru: [guru('A', [sl(1, 'BM', '5M'), sl(6, 'BM', '5M')]), guru('B', [])] };
+  const b = RP.jana(D, inp({ tidakHadir: [{ nama: 'A', penuh: true }], kelasTiada: ['5m'] }), {}, []);
+  assert.ok(b.every(r => r.sebab === 'kelas program'));
 });
 
 // ---- Bahagian A: guru dikecualikan tetap ----

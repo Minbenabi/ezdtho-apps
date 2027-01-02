@@ -249,12 +249,12 @@ function lawatanAI(tugas, data) {
       '3. Julat: bahagian = "penuh" (sepanjang hari / tiada masa disebut), "selepasRehat" (lepas rehat), "sebelumRehat" (pagi sahaja / sebelum rehat), atau "julat" (ada jam atau waktu).\n' +
       '   Bagi "julat": isi mula/tamat (jam 24 jam ikut sesi; "9.30" sesi pagi = 09:30, "2.30" sesi petang = 14:30) dan/atau dari/hingga (nombor waktu, cth "waktu 1-2" → dari 1 hingga 2; 0 jika tiada).\n' +
       '   "Lewat, sampai 9.30" = tidak hadir dari mula sesi hingga 09:30 → mula "", tamat "09:30". "Balik pukul 11" = dari 11:00 hingga tamat sesi → mula "11:00", tamat "".\n' +
-      '4. kelasTiada: kelas yang terlibat program dan tidak perlu relief (Sentuhan Akhir, lawatan, kem, sukan, peperiksaan di dewan dll.), tulis ringkas cth "5M", "4A".\n\n<mesej>\n' + String(data.mesej || '') +
+      '4. program: setiap program/aktiviti yang melibatkan KELAS (Sentuhan Akhir, lawatan, kem, sukan, peperiksaan di dewan dll.) – kelas ini tidak perlu relief. Satu item bagi setiap program (boleh 2–3 sehari): kelas (cth ["5M","5N"]), nama program, mula/tamat HH:MM jika jam disebut ("" = sepanjang hari; "5M lawatan 8–11" → mula "08:00", tamat "11:00").\n\n<mesej>\n' + String(data.mesej || '') +
       '\n</mesej>\n<senarai_guru>\n' + (data.guru || []).join('\n') + '\n</senarai_guru>\n<alasan>\n' + (data.alasan || []).join(', ') + '\n</alasan>' }],
       s({
         tidakHadir: { type: 'array', items: s({ nama: STR, alasan: STR, bahagian: { type: 'string', enum: ['penuh', 'julat', 'selepasRehat', 'sebelumRehat'] },
           mula: JAM, tamat: JAM, dari: { type: 'integer', description: 'nombor waktu mula, 0 jika tiada' }, hingga: { type: 'integer', description: 'nombor waktu akhir, 0 jika tiada' }, catatan: STR }) },
-        kelasTiada: { type: 'array', items: STR },
+        program: { type: 'array', items: s({ kelas: { type: 'array', items: STR }, nama: STR, mula: JAM, tamat: JAM }) },
         tidakDipadankan: { type: 'array', items: s({ teks: STR, sebab: STR }) }
       }), AI_SISTEM_);
   }

@@ -157,7 +157,7 @@ var RP = (function () {
   }
 
   /* ---------------- ALGORITMA RELIEF ----------------
-   * input: { tarikh:'2026-10-29', hari:'Khamis', tidakHadir:[{nama, alasan, penuh | mula,tamat (minit) | dari,hingga (waktu)}], kecuali:[nama] (block hari ini), kecualiTetap:[nama], kelasTiada:[kelas],
+   * input: { tarikh:'2026-10-29', hari:'Khamis', tidakHadir:[{nama, alasan, penuh | mula,tamat (minit) | dari,hingga (waktu)}], kecuali:[nama] (block hari ini), kecualiTetap:[nama], program:[{kelas:[..], nama, penuh | mula,tamat}], kelasTiada:[kelas] (lama = program sepanjang hari),
    *          kunci:[{guru, waktu, kelas:'4A/4B', gantian|null, nota, ubah, sahTetap}] }   → baris[] (+ baris.tidakSah = kunci yang tidak lagi sah)
    * tetapan: { hadSehari, autoBatal:[teks], keutamaanTing:[3,5,4], berkembarSama:true, w:{...} }
    * sejarah: [{tarikh, gantian:nama, ...}] (untuk keadilan minggu/bulan)
@@ -194,10 +194,10 @@ var RP = (function () {
     inp.tidakHadir.forEach(function (t) { tiada[kunci(t.nama)] = 1; julat[kunci(t.nama)] = julatTH(t); });
     var kecuali = {}, tetap = {}; (inp.kecuali || []).forEach(function (n) { kecuali[kunci(n)] = 1; });
     (inp.kecualiTetap || []).forEach(function (n) { tetap[kunci(n)] = 1; });      // dikecualikan tetap: TIDAK menerima relief (kelasnya sendiri tetap diganti jika dia tidak hadir)
-    var kelasTiada = {}; (inp.kelasTiada || []).forEach(function (k) { kelasTiada[String(k).trim().toUpperCase()] = 1; });
+    var PROG = senaraiProgram(inp);                 // kelas terlibat program (dengan/tanpa jam)
     // jadual hari ini setiap guru
     var sibuk = data.guru.map(function (g) { var s = {}; g.slot.forEach(function (x) { if (x.hari === hari) s[x.waktu] = x; }); return s; });
-    var slotHari = data.guru.map(function (g) { return g.slot.filter(function (x) { return x.hari === hari; }); });
+    var slotHari = data.guru.map(function (g) { return slotAjar(g, { hari: hari, _P: PROG }); });   // kelas terlibat program → guru free pada jam itu
     var ajarHari = slotHari.map(function (s) { return s.filter(function (x) { return x.subjek !== 'PH'; }).length; });   // sama seperti had 7 waktu: PH tidak dikira
     // sejarah
     var mg = minggu(inp.tarikh), bl = inp.tarikh.slice(0, 7), kMinggu = {}, kBulan = {};
@@ -214,7 +214,7 @@ var RP = (function () {
         var batal = false, sebab = '';
         var teks = kunci(x.subjek + ' ' + x.kelas.join(' ') + ' ' + (x.label || ''));
         autoBatal.forEach(function (a) { if (teks.indexOf(a) >= 0) { batal = true; sebab = 'auto'; } });
-        if (x.kelas.length && x.kelas.every(function (k) { return kelasTiada[k.toUpperCase()]; })) { batal = true; sebab = 'kelas tiada'; }
+        if (diProgram(PROG, x)) { batal = true; sebab = 'kelas program'; }
         if (!x.kelas.length && !batal) { batal = true; sebab = 'tiada kelas'; }
         perlu.push({ guru: data.guru[gi].nama, gi: gi, waktu: p, mula: x.mula, tamat: x.tamat, alasan: t.alasan || '-', subjek: x.subjek, kelas: x.kelas.slice(), label: x.label || '', gantian: batal ? null : undefined, batal: batal, sebab: sebab, nota: '' });
       });
@@ -294,6 +294,27 @@ var RP = (function () {
     perlu.tidakSah = tidakSah;
     return perlu;
   }
+  /** senarai program hari itu: inp.program [{kelas:[], nama, penuh | mula,tamat (minit)}] + inp.kelasTiada lama (= sepanjang hari) */
+  function senaraiProgram(inp) {
+    var P = (inp.program || []).map(function (p) {
+      return { kelas: (p.kelas || []).map(function (k) { return String(k).replace(/\s+/g, '').toUpperCase(); }).filter(Boolean), nama: p.nama || '', penuh: p.penuh !== false || p.mula == null, mula: p.mula, tamat: p.tamat };
+    });
+    (inp.kelasTiada || []).forEach(function (k) { k = String(k).replace(/\s+/g, '').toUpperCase(); if (k) P.push({ kelas: [k], nama: '', penuh: true }); });
+    return P;
+  }
+  /** adakah SEMUA kelas slot x terlibat program pada masa slot itu? (program berjam: bertindih dengan jam slot; slot tanpa jam hanya dikira untuk program sepanjang hari) */
+  function diProgram(P, x) {
+    if (!x.kelas.length || !P.length) return false;
+    return x.kelas.every(function (k) {
+      k = String(k).toUpperCase();
+      return P.some(function (p) { return p.kelas.indexOf(k) >= 0 && (p.penuh || (x.mula != null && p.mula < x.tamat && x.mula < p.tamat)); });
+    });
+  }
+  /** slot guru pada hari itu yang MASIH diajar: slot yang kelasnya sedang ikut program dikira free – guru itu boleh diberi relief kelas lain pada jam itu */
+  function slotAjar(g, inp) {
+    var P = inp._P || senaraiProgram(inp);
+    return g.slot.filter(function (x) { return x.hari === inp.hari && !diProgram(P, x); });
+  }
   /** guru free pada (hari, waktu) untuk dropdown suntingan – dengan bilangan relief hari ini */
   /** status setiap guru untuk slot r: free (boleh) atau sebab tidak boleh */
   function statusGuru(data, inp, baris, r) {
@@ -303,7 +324,7 @@ var RP = (function () {
     var kira = {}, sibukRelief = {};
     baris.forEach(function (x) { if (x.gantian && x !== r) { var k = kunci(x.gantian); kira[k] = (kira[k] || 0) + 1; if (tindih(x, r)) sibukRelief[k] = 1; } });
     return data.guru.filter(function (g) { return kunci(g.nama) !== kunci(r.guru); }).map(function (g) {
-      var k = kunci(g.nama), ajar = g.slot.filter(function (x) { return x.hari === inp.hari; }), kls = ajar.filter(function (x) { return tindih(x, r); })[0], sebab = '';
+      var k = kunci(g.nama), ajar = slotAjar(g, inp), kls = ajar.filter(function (x) { return tindih(x, r); })[0], sebab = '';
       if (tiada[k] && dalamJulat(tiada[k], r)) sebab = 'tidak hadir';
       else if (kec[k]) sebab = 'di-block hari ini';
       else if (kls) sebab = 'ada kelas ' + (kls.subjek + ' ' + kls.kelas.join('/')).trim();
@@ -329,16 +350,17 @@ var RP = (function () {
       if (!r.gantian) return;
       var g = data.guru.filter(function (x) { return kunci(x.nama) === kunci(r.gantian); })[0];
       if (!g) return;
-      if (g.slot.some(function (x) { return x.hari === inp.hari && tindih(x, r); })) isu.push(r.gantian + ' ada kelas pada waktu ' + r.waktu);
+      var sa = slotAjar(g, inp);
+      if (sa.some(function (x) { return tindih(x, r); })) isu.push(r.gantian + ' ada kelas pada waktu ' + r.waktu);
       var k = kunci(r.gantian); (guna[k] = guna[k] || []).forEach(function (x) { if (tindih(x, r)) isu.push(r.gantian + ' diberi dua relief serentak (waktu ' + r.waktu + ')'); }); guna[k].push(r);
-      var nb = rantai(g.slot.filter(function (x) { return x.hari === inp.hari; }).concat(baris.filter(function (x) { return x !== r && x.gantian && kunci(x.gantian) === k; })), r);
-      var jh = g.slot.filter(function (x) { return x.hari === inp.hari && x.subjek !== 'PH'; }).length + guna[k].length;
+      var nb = rantai(sa.concat(baris.filter(function (x) { return x !== r && x.gantian && kunci(x.gantian) === k; })), r);
+      var jh = sa.filter(function (x) { return x.subjek !== 'PH'; }).length + guna[k].length;
       if (jh > (+inp.maksSehari || 7) && !guna['@' + k]) guna['@' + k] = isu.push(r.gantian + ' melebihi ' + (+inp.maksSehari || 7) + ' waktu sehari (' + jh + ' waktu)');
       if (nb > (+inp.maksBerturut || 4) && !guna['#' + k]) guna['#' + k] = isu.push(r.gantian + ' mengajar ' + nb + ' waktu berturut (waktu ' + r.waktu + ')');
     });
     return isu;
   }
-  return { HARI: HARI, tindih: tindih, rantai: rantai, julatTH: julatTH, dalamJulat: dalamJulat, calonLain: calonLain, parsePdf: parsePdf, dariJadualGuru: dariJadualGuru, dariBaris: dariBaris, jana: jana, calonFree: calonFree, semak: semak, kunci: kunci, idNama: idNama, minggu: minggu, jumlahWaktu: jumlahWaktu, _parseHalaman: parseHalaman };
+  return { HARI: HARI, tindih: tindih, rantai: rantai, slotAjar: slotAjar, senaraiProgram: senaraiProgram, diProgram: diProgram, julatTH: julatTH, dalamJulat: dalamJulat, calonLain: calonLain, parsePdf: parsePdf, dariJadualGuru: dariJadualGuru, dariBaris: dariBaris, jana: jana, calonFree: calonFree, semak: semak, kunci: kunci, idNama: idNama, minggu: minggu, jumlahWaktu: jumlahWaktu, _parseHalaman: parseHalaman };
 })();
 if (typeof module !== 'undefined') module.exports = RP;
 </script>
