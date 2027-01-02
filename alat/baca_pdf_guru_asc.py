@@ -43,7 +43,7 @@ def baca(fn):
                     # kod terbalut: 'PI/' + 'PM', atau 'GKT' + 'SK' sebelum kelas bernombor
                     while rest and ada_digit and not re.search(r'\d', rest[0]):
                         kod = kod + ('' if kod.endswith('/') else '/') + rest.pop(0)
-                    if kod.endswith('/') and rest and not re.search(r'\d', rest[0]): kod += rest.pop(0)
+                    if (kod.endswith('/') or kod.endswith('-')) and rest and not re.search(r'\d', rest[0]): kod += rest.pop(0)
                     kod = kod.rstrip('/')
                     kls = ' '.join(rest)
                     kls = re.sub(r'/\s+', '/', kls); kls = re.sub(r'\s+', '/', kls.strip())

@@ -10,7 +10,7 @@
  *
  * © 2026 Dibangunkan oleh Abdul Muhaimin bin Abirerah, Guru SMK Desa Tun Hussein Onn
  *
- * Versi: 3.31 (30 Dis 2026)
+ * Versi: 3.32 (2 Jan 2027)
  *
  * Fail: Code.gs (bahagian server Google Apps Script)
  */
@@ -669,5 +669,5 @@ function jadualSayaData(tarikh) {
   if (typeof JADUAL_RASMI !== 'undefined' && (!j || !(j.masaTerbit > JADUAL_RASMI.masaTerbit))) j = JADUAL_RASMI;
   try { r = reliefBacaSimpanan_(); } catch (e) {}
   var relief = r && r.sejarah ? r.sejarah.filter(function (x) { return x.tarikh >= tarikh; }) : [];
-  return { jadual: j, relief: relief };
+  return { jadual: j, jadualPetang: typeof JADUAL_PETANG !== 'undefined' ? JADUAL_PETANG : null, relief: relief };
 }

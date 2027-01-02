@@ -16,3 +16,4 @@ dist/
 node_modules/
 __pycache__/
 alat/guru.json
+alat/petang.json

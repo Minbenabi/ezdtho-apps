@@ -161,6 +161,14 @@ var RP = (function () {
    * tetapan: { hadSehari, autoBatal:[teks], keutamaanTing:[3,5,4], berkembarSama:true, w:{...} }
    * sejarah: [{tarikh, gantian:nama, ...}] (untuk keadilan minggu/bulan)
    */
+  /* ---- masa: slot {waktu, mula, tamat (minit)} ---- */
+  function tindih(a, b) { return a.mula != null && b.mula != null ? a.mula < b.tamat && b.mula < a.tamat : a.waktu === b.waktu; }
+  function julatTH(t) { return t.penuh !== false && t.mula == null && !(+t.dari > 1 || (+t.hingga && +t.hingga < 99)) ? { penuh: true } : t.mula != null ? { mula: +t.mula, tamat: +t.tamat } : { dari: +t.dari || 1, hingga: +t.hingga || 99 }; }
+  function dalamJulat(j, x) {
+    if (!j || j.penuh) return true;
+    if (j.mula != null && x.mula != null) return x.mula < j.tamat && j.mula < x.tamat;
+    return x.waktu >= (j.dari || 1) && x.waktu <= (j.hingga || 99);
+  }
   function minggu(iso) { var d = new Date(iso + 'T00:00:00'), h = (d.getDay() + 6) % 7; d.setDate(d.getDate() - h); return d.toISOString().slice(0, 10); }
   function jana(data, inp, tet, sejarah) {
     tet = tet || {};
@@ -169,11 +177,12 @@ var RP = (function () {
     var hari = inp.hari, gIdx = {};
     data.guru.forEach(function (g, i) { gIdx[kunci(g.nama)] = i; });
     var tiada = {}, julat = {};
-    inp.tidakHadir.forEach(function (t) { tiada[kunci(t.nama)] = 1; julat[kunci(t.nama)] = [+t.dari || 1, +t.hingga || 99]; });
+    inp.tidakHadir.forEach(function (t) { tiada[kunci(t.nama)] = 1; julat[kunci(t.nama)] = julatTH(t); });
     var kecuali = {}; (inp.kecuali || []).forEach(function (n) { kecuali[kunci(n)] = 1; });
     var kelasTiada = {}; (inp.kelasTiada || []).forEach(function (k) { kelasTiada[String(k).trim().toUpperCase()] = 1; });
     // jadual hari ini setiap guru
     var sibuk = data.guru.map(function (g) { var s = {}; g.slot.forEach(function (x) { if (x.hari === hari) s[x.waktu] = x; }); return s; });
+    var slotHari = data.guru.map(function (g) { return g.slot.filter(function (x) { return x.hari === hari; }); });
     var ajarHari = sibuk.map(function (s) { return Object.keys(s).length; });
     // sejarah
     var mg = minggu(inp.tarikh), bl = inp.tarikh.slice(0, 7), kMinggu = {}, kBulan = {};
@@ -184,15 +193,15 @@ var RP = (function () {
       var gi = gIdx[kunci(t.nama)]; if (gi === undefined) return;
       var j = julat[kunci(t.nama)];
       Object.keys(sibuk[gi]).map(Number).sort(function (a, b) { return a - b; }).forEach(function (p) {
-        if (p < j[0] || p > j[1]) return;
         var x = sibuk[gi][p];
+        if (!dalamJulat(j, x)) return;
         if (x.subjek === 'PH') return;                                 // perhimpunan: tiada relief
         var batal = false, sebab = '';
         var teks = kunci(x.subjek + ' ' + x.kelas.join(' ') + ' ' + (x.label || ''));
         autoBatal.forEach(function (a) { if (teks.indexOf(a) >= 0) { batal = true; sebab = 'auto'; } });
         if (x.kelas.length && x.kelas.every(function (k) { return kelasTiada[k.toUpperCase()]; })) { batal = true; sebab = 'kelas tiada'; }
         if (!x.kelas.length && !batal) { batal = true; sebab = 'tiada kelas'; }
-        perlu.push({ guru: data.guru[gi].nama, gi: gi, waktu: p, alasan: t.alasan || '-', subjek: x.subjek, kelas: x.kelas.slice(), label: x.label || '', gantian: batal ? null : undefined, batal: batal, sebab: sebab, nota: '' });
+        perlu.push({ guru: data.guru[gi].nama, gi: gi, waktu: p, mula: x.mula, tamat: x.tamat, alasan: t.alasan || '-', subjek: x.subjek, kelas: x.kelas.slice(), label: x.label || '', gantian: batal ? null : undefined, batal: batal, sebab: sebab, nota: '' });
       });
     });
     perlu.forEach(function (r) { r.kembarSeterus = perlu.some(function (x) { return x.gi === r.gi && x.waktu === r.waktu + 1 && x.kelas.join() === r.kelas.join() && !x.batal; }); });
@@ -200,42 +209,44 @@ var RP = (function () {
     function ting(r) { var t = parseInt(r.kelas[0], 10); var i = keut.indexOf(t); return i < 0 ? 9 : i; }
     var urutan = perlu.map(function (r, i) { return i; }).filter(function (i) { return !perlu[i].batal; })
       .sort(function (a, b) { return ting(perlu[a]) - ting(perlu[b]) || perlu[a].waktu - perlu[b].waktu || perlu[a].guru.localeCompare(perlu[b].guru) || a - b; });
-    var reliefHari = {}, ambil = {};                        // ambil[gi][p] = true
-    function layak(ci, p) {
+    var reliefHari = {}, ambil = {};                        // ambil[gi] = [baris relief yang diambil]
+    function layak(ci, r) {
+      if (typeof r === 'number') r = { waktu: r };
       var g = data.guru[ci], k = kunci(g.nama);
-      if (tiada[k] && p >= julat[k][0] && p <= julat[k][1]) return false;
-      if (kecuali[k] || sibuk[ci][p] || (ambil[ci] && ambil[ci][p])) return false;
+      if (tiada[k] && dalamJulat(julat[k], r)) return false;
+      if (kecuali[k] || slotHari[ci].some(function (x) { return tindih(x, r); }) || (ambil[ci] || []).some(function (x) { return tindih(x, r); })) return false;
       if ((reliefHari[ci] || 0) >= had) return false;
       return true;
     }
+    function seterusOf(r) { return perlu.filter(function (x) { return x.gi === r.gi && x.waktu === r.waktu + 1; })[0] || { waktu: r.waktu + 1 }; }
     function skor(ci, r) {
       var k = kunci(data.guru[ci].nama), s = 0;
       s += (reliefHari[ci] || 0) * W.hariIni + (kMinggu[k] || 0) * W.minggu + (kBulan[k] || 0) * W.bulan + ajarHari[ci] * W.mengajar;
       var ajarSubjek = data.guru[ci].slot.some(function (x) { return x.subjek === r.subjek; });
       var ajarKelas = data.guru[ci].slot.some(function (x) { return x.kelas.some(function (kk) { return r.kelas.indexOf(kk) >= 0; }); });
       if (ajarSubjek) s += W.subjekSama; if (ajarKelas) s += W.kelasSama;
-      if (ambil[ci] && (ambil[ci][r.waktu - 1] || ambil[ci][r.waktu + 1])) s += W.berturut;
+      if ((ambil[ci] || []).some(function (x) { return x.waktu === r.waktu - 1 || x.waktu === r.waktu + 1; })) s += W.berturut;
       // waktu berkembar: utamakan guru yang juga free pada waktu seterusnya (kelas sama)
-      if (tet.berkembarSama !== false && r.kembarSeterus && !(layak(ci, r.waktu + 1) && (reliefHari[ci] || 0) + 2 <= had)) s += W.pecahKembar;
+      if (tet.berkembarSama !== false && r.kembarSeterus && !(layak(ci, seterusOf(r)) && (reliefHari[ci] || 0) + 2 <= had)) s += W.pecahKembar;
       return s;
     }
-    function tetapkan(r, ci) { r.gantian = data.guru[ci].nama; r.gi2 = ci; ambil[ci] = ambil[ci] || {}; ambil[ci][r.waktu] = true; reliefHari[ci] = (reliefHari[ci] || 0) + 1; }
+    function tetapkan(r, ci) { r.gantian = data.guru[ci].nama; r.gi2 = ci; (ambil[ci] = ambil[ci] || []).push(r); reliefHari[ci] = (reliefHari[ci] || 0) + 1; }
     urutan.forEach(function (i) {
       var r = perlu[i]; if (r.gantian !== undefined) return;
       // waktu berkembar: slot sebelum (guru & kelas sama) sudah ada pengganti → guna guru sama jika layak
       if (tet.berkembarSama !== false) {
         var kembar = perlu.filter(function (x) { return x.gi === r.gi && x.waktu === r.waktu - 1 && x.kelas.join() === r.kelas.join() && x.gi2 !== undefined; })[0];
-        if (kembar && layak(kembar.gi2, r.waktu)) { tetapkan(r, kembar.gi2); return; }
+        if (kembar && layak(kembar.gi2, r)) { tetapkan(r, kembar.gi2); return; }
       }
       var calon = [];
-      data.guru.forEach(function (g, ci) { if (ci !== r.gi && layak(ci, r.waktu)) calon.push(ci); });
+      data.guru.forEach(function (g, ci) { if (ci !== r.gi && layak(ci, r)) calon.push(ci); });
       if (!calon.length) { r.gantian = null; r.batal = true; r.sebab = 'tiada guru free'; return; }
       calon.sort(function (a, b) { return skor(a, r) - skor(b, r) || data.guru[a].nama.localeCompare(data.guru[b].nama); });
       tetapkan(r, calon[0]);
       // berkembar ke hadapan: slot seterusnya kelas sama → guru sama jika free
       if (tet.berkembarSama !== false) {
         var seterus = perlu.filter(function (x) { return x.gi === r.gi && x.waktu === r.waktu + 1 && x.kelas.join() === r.kelas.join() && x.gantian === undefined; })[0];
-        if (seterus && layak(calon[0], seterus.waktu)) tetapkan(seterus, calon[0]);
+        if (seterus && layak(calon[0], seterus)) tetapkan(seterus, calon[0]);
       }
     });
     perlu.forEach(function (r) { if (r.gantian === undefined) { r.gantian = null; r.batal = true; } });
@@ -243,16 +254,26 @@ var RP = (function () {
     return perlu;
   }
   /** guru free pada (hari, waktu) untuk dropdown suntingan – dengan bilangan relief hari ini */
-  function calonFree(data, inp, baris, r) {
-    var tiada = {}; inp.tidakHadir.forEach(function (t) { tiada[kunci(t.nama)] = [+t.dari || 1, +t.hingga || 99]; });
+  /** status setiap guru untuk slot r: free (boleh) atau sebab tidak boleh */
+  function statusGuru(data, inp, baris, r) {
+    var tiada = {}; inp.tidakHadir.forEach(function (t) { tiada[kunci(t.nama)] = julatTH(t); });
+    var kec = {}; (inp.kecuali || []).forEach(function (n) { kec[kunci(n)] = 1; });
     var kira = {}, sibukRelief = {};
-    baris.forEach(function (x) { if (x.gantian && x !== r) { var k = kunci(x.gantian); kira[k] = (kira[k] || 0) + 1; if (x.waktu === r.waktu) sibukRelief[k] = 1; } });
-    return data.guru.filter(function (g) {
-      var k = kunci(g.nama); if (k === kunci(r.guru)) return false;
-      if (tiada[k] && r.waktu >= tiada[k][0] && r.waktu <= tiada[k][1]) return false;
-      if (sibukRelief[k]) return false;
-      return !g.slot.some(function (x) { return x.hari === inp.hari && x.waktu === r.waktu; });
-    }).map(function (g) { return { nama: g.nama, n: kira[kunci(g.nama)] || 0 }; }).sort(function (a, b) { return a.n - b.n || a.nama.localeCompare(b.nama); });
+    baris.forEach(function (x) { if (x.gantian && x !== r) { var k = kunci(x.gantian); kira[k] = (kira[k] || 0) + 1; if (tindih(x, r)) sibukRelief[k] = 1; } });
+    return data.guru.filter(function (g) { return kunci(g.nama) !== kunci(r.guru); }).map(function (g) {
+      var k = kunci(g.nama), ajar = g.slot.filter(function (x) { return x.hari === inp.hari; }), kls = ajar.filter(function (x) { return tindih(x, r); })[0], sebab = '';
+      if (tiada[k] && dalamJulat(tiada[k], r)) sebab = 'tidak hadir';
+      else if (kec[k]) sebab = 'di-block';
+      else if (kls) sebab = 'ada kelas ' + (kls.subjek + ' ' + kls.kelas.join('/')).trim();
+      else if (sibukRelief[k]) sebab = 'relief lain pada masa ini';
+      return { nama: g.nama, n: kira[k] || 0, ajar: ajar.length, sebab: sebab };
+    });
+  }
+  function calonFree(data, inp, baris, r) {
+    return statusGuru(data, inp, baris, r).filter(function (x) { return !x.sebab; }).sort(function (a, b) { return a.n - b.n || a.ajar - b.ajar || a.nama.localeCompare(b.nama); });
+  }
+  function calonLain(data, inp, baris, r) {
+    return statusGuru(data, inp, baris, r).filter(function (x) { return x.sebab; }).sort(function (a, b) { return a.nama.localeCompare(b.nama); });
   }
   /** semakan: setiap pengganti benar-benar free & tiada dua relief serentak */
   function semak(data, inp, baris) {
@@ -261,12 +282,12 @@ var RP = (function () {
       if (!r.gantian) return;
       var g = data.guru.filter(function (x) { return kunci(x.nama) === kunci(r.gantian); })[0];
       if (!g) return;
-      if (g.slot.some(function (x) { return x.hari === inp.hari && x.waktu === r.waktu; })) isu.push(r.gantian + ' ada kelas pada waktu ' + r.waktu);
-      var k = kunci(r.gantian) + ':' + r.waktu; if (guna[k]) isu.push(r.gantian + ' diberi dua relief pada waktu ' + r.waktu); guna[k] = 1;
+      if (g.slot.some(function (x) { return x.hari === inp.hari && tindih(x, r); })) isu.push(r.gantian + ' ada kelas pada waktu ' + r.waktu);
+      var k = kunci(r.gantian); (guna[k] = guna[k] || []).forEach(function (x) { if (tindih(x, r)) isu.push(r.gantian + ' diberi dua relief serentak (waktu ' + r.waktu + ')'); }); guna[k].push(r);
     });
     return isu;
   }
-  return { HARI: HARI, parsePdf: parsePdf, dariJadualGuru: dariJadualGuru, dariBaris: dariBaris, jana: jana, calonFree: calonFree, semak: semak, kunci: kunci, idNama: idNama, minggu: minggu, jumlahWaktu: jumlahWaktu, _parseHalaman: parseHalaman };
+  return { HARI: HARI, tindih: tindih, julatTH: julatTH, dalamJulat: dalamJulat, calonLain: calonLain, parsePdf: parsePdf, dariJadualGuru: dariJadualGuru, dariBaris: dariBaris, jana: jana, calonFree: calonFree, semak: semak, kunci: kunci, idNama: idNama, minggu: minggu, jumlahWaktu: jumlahWaktu, _parseHalaman: parseHalaman };
 })();
 if (typeof module !== 'undefined') module.exports = RP;
 </script>
