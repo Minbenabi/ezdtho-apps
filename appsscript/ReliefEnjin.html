@@ -162,6 +162,17 @@ var RP = (function () {
    * sejarah: [{tarikh, gantian:nama, ...}] (untuk keadilan minggu/bulan)
    */
   /* ---- masa: slot {waktu, mula, tamat (minit)} ---- */
+  /** bilangan waktu mengajar berturut (kelas sendiri + relief) dalam rantai yang mengandungi r. Rehat (jurang ≥15 minit) memutuskan rantai; Perhimpunan tidak dikira */
+  function rantai(senarai, r) {
+    var L = senarai.concat([r]).filter(function (x) { return x && x.subjek !== 'PH'; }), lihat = {};
+    L = L.filter(function (x) { var k = x.mula != null ? 'm' + x.mula : 'w' + x.waktu; if (lihat[k]) return false; lihat[k] = 1; return true; })
+      .sort(function (a, b) { return (a.mula != null ? a.mula : a.waktu * 1000) - (b.mula != null ? b.mula : b.waktu * 1000); });
+    var i = L.indexOf(r); if (i < 0) { i = L.findIndex(function (x) { return tindih(x, r); }); if (i < 0) return 1; }
+    var sambung = function (a, b) { return a.mula != null && b.mula != null ? b.mula - a.tamat < 15 : b.waktu - a.waktu === 1; };
+    var n = 1; for (var j = i; j > 0 && sambung(L[j - 1], L[j]); j--) n++;
+    for (var q = i; q < L.length - 1 && sambung(L[q], L[q + 1]); q++) n++;
+    return n;
+  }
   function tindih(a, b) { return a.mula != null && b.mula != null ? a.mula < b.tamat && b.mula < a.tamat : a.waktu === b.waktu; }
   function julatTH(t) { return t.penuh !== false && t.mula == null && !(+t.dari > 1 || (+t.hingga && +t.hingga < 99)) ? { penuh: true } : t.mula != null ? { mula: +t.mula, tamat: +t.tamat } : { dari: +t.dari || 1, hingga: +t.hingga || 99 }; }
   function dalamJulat(j, x) {
@@ -210,12 +221,17 @@ var RP = (function () {
     var urutan = perlu.map(function (r, i) { return i; }).filter(function (i) { return !perlu[i].batal; })
       .sort(function (a, b) { return ting(perlu[a]) - ting(perlu[b]) || perlu[a].waktu - perlu[b].waktu || perlu[a].guru.localeCompare(perlu[b].guru) || a - b; });
     var reliefHari = {}, ambil = {};                        // ambil[gi] = [baris relief yang diambil]
+    var maksB = +tet.maksBerturut || 4;                     // had waktu mengajar berturut (kelas + relief)
+    var maksH = +tet.maksSehari || 7;                       // guru yang sudah ada 7 waktu (kelas + relief) tidak diberi relief lagi
+    function bilWaktu(arr) { return arr.filter(function (x) { return x.subjek !== 'PH'; }).length; }
     function layak(ci, r) {
       if (typeof r === 'number') r = { waktu: r };
       var g = data.guru[ci], k = kunci(g.nama);
       if (tiada[k] && dalamJulat(julat[k], r)) return false;
       if (kecuali[k] || slotHari[ci].some(function (x) { return tindih(x, r); }) || (ambil[ci] || []).some(function (x) { return tindih(x, r); })) return false;
       if ((reliefHari[ci] || 0) >= had) return false;
+      if (rantai(slotHari[ci].concat(ambil[ci] || []), r) > maksB) return false;
+      if (bilWaktu(slotHari[ci].concat(ambil[ci] || [])) >= maksH) return false;
       return true;
     }
     function seterusOf(r) { return perlu.filter(function (x) { return x.gi === r.gi && x.waktu === r.waktu + 1; })[0] || { waktu: r.waktu + 1 }; }
@@ -266,6 +282,10 @@ var RP = (function () {
       else if (kec[k]) sebab = 'di-block';
       else if (kls) sebab = 'ada kelas ' + (kls.subjek + ' ' + kls.kelas.join('/')).trim();
       else if (sibukRelief[k]) sebab = 'relief lain pada masa ini';
+      else { var rl = baris.filter(function (x) { return x !== r && x.gantian && kunci(x.gantian) === k; });
+        var n = rantai(ajar.concat(rl), r), jum = ajar.concat(rl).filter(function (x) { return x.subjek !== 'PH'; }).length;
+        if (jum >= (+inp.maksSehari || 7)) sebab = 'sudah ' + jum + ' waktu hari ini';
+        else if (n > (+inp.maksBerturut || 4)) sebab = 'akan mengajar ' + n + ' waktu berturut'; }
       return { nama: g.nama, n: kira[k] || 0, ajar: ajar.length, sebab: sebab };
     });
   }
@@ -284,6 +304,10 @@ var RP = (function () {
       if (!g) return;
       if (g.slot.some(function (x) { return x.hari === inp.hari && tindih(x, r); })) isu.push(r.gantian + ' ada kelas pada waktu ' + r.waktu);
       var k = kunci(r.gantian); (guna[k] = guna[k] || []).forEach(function (x) { if (tindih(x, r)) isu.push(r.gantian + ' diberi dua relief serentak (waktu ' + r.waktu + ')'); }); guna[k].push(r);
+      var nb = rantai(g.slot.filter(function (x) { return x.hari === inp.hari; }).concat(baris.filter(function (x) { return x !== r && x.gantian && kunci(x.gantian) === k; })), r);
+      var jh = g.slot.filter(function (x) { return x.hari === inp.hari && x.subjek !== 'PH'; }).length + guna[k].length;
+      if (jh > (+inp.maksSehari || 7) && !guna['@' + k]) guna['@' + k] = isu.push(r.gantian + ' melebihi ' + (+inp.maksSehari || 7) + ' waktu sehari (' + jh + ' waktu)');
+      if (nb > (+inp.maksBerturut || 4) && !guna['#' + k]) guna['#' + k] = isu.push(r.gantian + ' mengajar ' + nb + ' waktu berturut (waktu ' + r.waktu + ')');
     });
     return isu;
   }

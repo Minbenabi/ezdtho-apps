@@ -151,6 +151,8 @@
       <div class="tj">⚙️ Tetapan relief</div>
       <div class="grid2">
         <div><label>Had relief seorang guru sehari</label><input type="number" id="s_had" min="1" max="10" value="3"></div>
+        <div><label>Had waktu mengajar berturut (kelas + relief)</label><input type="number" id="s_berturut" min="2" max="10" value="4"></div>
+        <div><label>Tiada relief jika guru sudah ada … waktu sehari</label><input type="number" id="s_sehari" min="3" max="14" value="7"></div>
         <div><label>Keutamaan tingkatan (jika guru tak cukup)</label><input type="text" id="s_keut" value="3,5,4"></div>
       </div>
       <label>Auto "Dibatalkan" jika subjek/kelas mengandungi (pisah koma)</label><input type="text" id="s_batal" value="KIP">
@@ -283,17 +285,19 @@ document.querySelectorAll('#tab button').forEach(function (b) { b.onclick = func
 
 /* ---------------- tetapan ---------------- */
 function bacaTet() {
-  return { hadSehari: +$('s_had').value || 3, keutamaanTing: $('s_keut').value.split(/[,\s]+/).map(Number).filter(Boolean),
+  return { hadSehari: +$('s_had').value || 3, maksBerturut: +$('s_berturut').value || 4, maksSehari: +$('s_sehari').value || 7, keutamaanTing: $('s_keut').value.split(/[,\s]+/).map(Number).filter(Boolean),
     autoBatal: $('s_batal').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean), berkembarSama: $('s_kembar').checked,
     alasan: $('s_alasan').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean), kecualiTetap: TET.kecualiTetap || [], kecualiTetapPetang: TET.kecualiTetapPetang || [] };
 }
 (function () {
   if (TET.hadSehari) $('s_had').value = TET.hadSehari;
+  if (TET.maksBerturut) $('s_berturut').value = TET.maksBerturut;
+  if (TET.maksSehari) $('s_sehari').value = TET.maksSehari;
   if (TET.keutamaanTing) $('s_keut').value = TET.keutamaanTing.join(',');
   if (TET.autoBatal) $('s_batal').value = TET.autoBatal.join(', ');
   if (TET.berkembarSama === false) $('s_kembar').checked = false;
   $('s_alasan').value = (TET.alasan || ALASAN_LALAI).join(',');
-  ['s_had', 's_keut', 's_batal', 's_kembar', 's_alasan'].forEach(function (id) { $(id).addEventListener('change', function () { TET = bacaTet(); simpan('re_tetapan', TET); lukisTH(); }); });
+  ['s_had', 's_berturut', 's_sehari', 's_keut', 's_batal', 's_kembar', 's_alasan'].forEach(function (id) { $(id).addEventListener('change', function () { TET = bacaTet(); simpan('re_tetapan', TET); lukisTH(); }); });
 })();
 
 /* ---------------- 1. import jadual ---------------- */
@@ -565,7 +569,7 @@ function lukisRelief() {
   if (!BARIS.length) h += '<tr><td colspan="7">Tiada waktu mengajar yang perlu diganti.</td></tr>';
   h += '</table><div class="kaki"><span>SMK Desa Tun Hussein Onn, Jalan Jelatek, Kuala Lumpur</span><span>EZDTHO</span></div>';
   $('kertas').innerHTML = h;
-  var isu = RP.semak(JAD, INP, BARIS), batal = BARIS.filter(function (r) { return !r.gantian; }).length;
+  var isu = RP.semak(JAD, Object.assign({}, INP, { maksBerturut: bacaTet().maksBerturut, maksSehari: bacaTet().maksSehari }), BARIS), batal = BARIS.filter(function (r) { return !r.gantian; }).length;
   $('semakRelief').innerHTML = '<div class="ringkas"><span class="lc">' + BARIS.length + ' waktu</span><span class="lc ok">' + (BARIS.length - batal) + ' diganti</span>' + (batal ? '<span class="lc am">' + batal + ' dibatalkan</span>' : '') + '</div>' +
     (isu.length ? '<div class="ralat">' + isu.map(esc2).join('<br>') + '</div>' : '');
 }
@@ -574,7 +578,7 @@ var GT = -1;
 $('kertas').addEventListener('click', function (e) {
   var td = e.target.closest('td.gt'); if (!td) return;
   GT = +td.getAttribute('data-i'); var r = BARIS[GT], had = bacaTet().hadSehari;
-  var inpK = JSON.parse(JSON.stringify(INP)); inpK.kecuali = INP.kecuali.concat(tetKec());
+  var inpK = JSON.parse(JSON.stringify(INP)); inpK.kecuali = INP.kecuali.concat(tetKec()); inpK.maksBerturut = bacaTet().maksBerturut; inpK.maksSehari = bacaTet().maksSehari;
   var c = RP.calonFree(JAD, inpK, BARIS, r), lain = RP.calonLain(JAD, inpK, BARIS, r);
   MOD = 'gantian'; $('modalTajuk').textContent = 'Pengganti · ' + teksWaktu(r) + ' · ' + r.subjek + ' ' + teksKelas(r);
   $('modalCari').value = '';
