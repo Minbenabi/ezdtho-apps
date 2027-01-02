@@ -201,8 +201,9 @@
       <label>🚫 Block guru daripada relief <u>hari ini sahaja</u> (cth bertugas luar, urusan pentadbiran)</label>
       <div class="chips" id="chipKecuali"></div>
       <button class="btn garis kecil" style="margin-top:6px" onclick="pilihGuru('kecuali')">＋ Block guru hari ini</button>
-      <label>Kelas tiada di sekolah hari ini (pisah koma, cth 5A, 5B)</label>
-      <input type="text" id="kelasTiada" placeholder="cth 4C, 4D">
+      <label>🎯 Kelas terlibat program hari ini – tak perlu diberi relief</label>
+      <input type="text" id="kelasTiada" placeholder="cth 5A, 5B (pisah koma)">
+      <div class="sub" style="margin-top:4px">Contoh: Sentuhan Akhir SPM, lawatan, kem, sukan. Jika guru kelas ini tidak hadir, slotnya terus <b>Dibatalkan</b> – tiada guru diberi relief.</div>
       <div class="butang"><button class="btn utama" style="flex:1" onclick="janaRelief()">⚡ Jana Relief</button></div>
       <details class="lagi aiSahaja" id="kotakAI" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:4px"><summary>✨ Ada senarai panjang? Tampal mesej (AI)</summary>
         <textarea id="mesejWA" rows="3" placeholder="cth: Cikgu Mazlina program lepas rehat. Pn Zahrina MC. En Saiful CRK. Pn Adyani urusan SPM waktu 1-2."></textarea>
@@ -247,7 +248,7 @@
   </section>
 
   <div class="foot">🔒 Jadual &amp; relief diproses dalam peranti anda – tidak dihantar ke API luar.<br>
-    © 2027 EZDTHO <b>v3.35</b> · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
+    © 2027 EZDTHO <b>v3.36</b> · Dibangunkan oleh <a href="https://sistemguru.my" target="_blank" rel="noopener">SistemGuru.My</a></div>
 </main>
 
 <div class="modal" id="modal"><div class="isi">
@@ -514,7 +515,7 @@ function terimaAI(r) {
   var semua = {}; JAD.guru.forEach(function (g) { g.slot.forEach(function (x) { x.kelas.forEach(function (k) { semua[String(k).toUpperCase()] = 1; }); }); });
   INP.kelasTiada = INP.kelasTiada || [];
   (r.kelasTiada || []).map(function (k) { return String(k).replace(/\s+/g, '').toUpperCase(); }).filter(Boolean).forEach(function (k) {
-    if (!semua[k]) amaran.push('Kelas ' + k + ' tiada dalam jadual sesi ini – semak.');
+    if (!semua[k]) amaran.push('Kelas ' + k + ' (terlibat program) tiada dalam jadual sesi ini – semak.');
     if (INP.kelasTiada.indexOf(k) < 0) INP.kelasTiada.push(k);
   });
   $('kelasTiada').value = INP.kelasTiada.join(', ');

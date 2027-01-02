@@ -10,7 +10,7 @@
  *
  * © 2026 Dibangunkan oleh Abdul Muhaimin bin Abirerah, Guru SMK Desa Tun Hussein Onn
  *
- * Versi: 3.35 (2 Jan 2027)
+ * Versi: 3.36 (2 Jan 2027)
  *
  * Fail: Code.gs (bahagian server Google Apps Script)
  */
@@ -249,7 +249,7 @@ function lawatanAI(tugas, data) {
       '3. Julat: bahagian = "penuh" (sepanjang hari / tiada masa disebut), "selepasRehat" (lepas rehat), "sebelumRehat" (pagi sahaja / sebelum rehat), atau "julat" (ada jam atau waktu).\n' +
       '   Bagi "julat": isi mula/tamat (jam 24 jam ikut sesi; "9.30" sesi pagi = 09:30, "2.30" sesi petang = 14:30) dan/atau dari/hingga (nombor waktu, cth "waktu 1-2" → dari 1 hingga 2; 0 jika tiada).\n' +
       '   "Lewat, sampai 9.30" = tidak hadir dari mula sesi hingga 09:30 → mula "", tamat "09:30". "Balik pukul 11" = dari 11:00 hingga tamat sesi → mula "11:00", tamat "".\n' +
-      '4. kelasTiada: kelas yang tiada di sekolah (lawatan, program luar, peperiksaan di dewan dll.), tulis ringkas cth "5M", "4A".\n\n<mesej>\n' + String(data.mesej || '') +
+      '4. kelasTiada: kelas yang terlibat program dan tidak perlu relief (Sentuhan Akhir, lawatan, kem, sukan, peperiksaan di dewan dll.), tulis ringkas cth "5M", "4A".\n\n<mesej>\n' + String(data.mesej || '') +
       '\n</mesej>\n<senarai_guru>\n' + (data.guru || []).join('\n') + '\n</senarai_guru>\n<alasan>\n' + (data.alasan || []).join(', ') + '\n</alasan>' }],
       s({
         tidakHadir: { type: 'array', items: s({ nama: STR, alasan: STR, bahagian: { type: 'string', enum: ['penuh', 'julat', 'selepasRehat', 'sebelumRehat'] },
